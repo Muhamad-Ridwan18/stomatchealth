@@ -1,3 +1,5 @@
+import { TAMBAHAN } from './resep.js';
+
 // Per 100 g bahan mentah: kkal, protein g, lemak g, karbo g, serat g, vit A µg (RAE), vit C mg, kalsium mg, besi mg
 // Sumber: Data Komposisi Pangan Indonesia, https://www.panganku.org, diambil 28 Desember 2026. Kode pangan ada di tiap baris.
 // Situsnya membulatkan ke bawah, jadi nilai di bawah 1 tertulis 0.
@@ -49,6 +51,69 @@ export const N = {
   kurma: [128, 1, 0, 28, 4, 13, 4, 24, 0], // ER0145 Kurma
   agar: [330, 0, 0, 81, 79, 0, 0, 120, 7], // MP0020 Agar-agar, bubuk
   talas: [108, 1, 0, 25, 0, 2, 4, 47, 0], // BR0025 Talas bogor, segar
+  bandeng: [123, 20, 4, 0, 0, 26, 0, 20, 2], // GR0007 Ikan bandeng, segar
+  bawal: [91, 19, 1, 0, 0, 45, 0, 20, 2], // GR0012 Ikan bawal/petruk, segar
+  bengkuang: [42, 1, 0, 8, 4, 0, 27, 12, 0], // BR0005 Bengkuang, segar
+  bit: [34, 1, 0, 5, 2, 0, 10, 27, 1], // DR0010 Bit, segar
+  blewah: [15, 0, 0, 3, 0, 91, 36, 6, 0], // ER0129 Garbis/blewah
+  caisin: [24, 1, 0, 3, 1, 8, 3, 123, 1], // DR0016 Caisin, segar
+  cakalang: [107, 19, 0, 5, 0, 386, 0, 23, 2], // GR0019 Ikan, cakalang, segar
+  cumi: [75, 16, 0, 0, 0, 6, 0, 32, 1], // GR0003 Cumi-cumi, segar
+  dori: [97, 19, 1, 0, 0, 7, 1, 14, 0], // GR0145 Ikan dori
+  edamame: [132, 12, 0, 19, 5, 26, 6, 86, 2], // CR0079 Edamame, mentah; serat di sumber 20 g, janggal, dipakai perkiraan 5 g
+  gabus: [80, 16, 0, 2, 0, 337, 0, 170, 0], // GR0025 Ikan gabus/kotok, segar
+  hunkwe: [364, 4, 1, 83, 1, 5, 0, 50, 1], // CP0084 Tepung hunkwe (pati kacang ijo); serat di sumber 16 g, janggal untuk pati, dipakai perkiraan 1 g
+  jali: [324, 11, 4, 61, 3, 6, 0, 213, 11], // AR0019 Jali, mentah
+  kacangpanjang: [31, 2, 0, 5, 2, 97, 46, 60, 0], // DR0097 Kacang panjang, segar
+  kangkung: [35, 3, 0, 3, 2, 378, 17, 67, 2], // DR0100 Kangkung, segar
+  kapri: [51, 3, 0, 9, 1, 33, 49, 51, 1], // DR0102 Kapri muda, segar
+  katuk: [74, 6, 1, 9, 1, 439, 164, 233, 3], // DR0035 Daun katuk/cangko manis/simani/cekuh, segar
+  kelapaair: [16, 0, 0, 3, 0, 0, 1, 15, 0], // QR0001 Kelapa muda, air, segar
+  kelapamuda: [68, 1, 0, 14, 0, 0, 4, 7, 1], // ER0046 Kelapa muda, daging, segar
+  kelor: [92, 5, 1, 14, 8, 541, 22, 1077, 6], // DR0038 Daun kelor/barungge, segar
+  kembung: [125, 21, 3, 2, 0, 27, 0, 136, 0], // GR0050 Ikan oci/kembung/boto-boto, segar
+  kerapu: [82, 18, 0, 0, 0, 43, 0, 54, 0], // GR0174 Ikan kerapu/kerapu pasir
+  kesemek: [86, 0, 0, 20, 0, 81, 11, 6, 0], // ER0048 Kesemek, segar
+  ketan: [361, 7, 0, 78, 0, 0, 0, 13, 3], // AR0008 Beras ketan putih tumbuk, mentah
+  ketanhitam: [360, 8, 2, 74, 1, 0, 0, 10, 6], // AR0007 Beras ketan hitam tumbuk, mentah
+  kolang: [27, 0, 0, 6, 1, 0, 0, 91, 0], // ER0142 Kolang kaling/buah atap/buah atep
+  kuping: [24, 3, 0, 0, 5, 0, 5, 3, 1], // DR0088 Jamur kuping, segar
+  labuair: [19, 0, 0, 3, 0, 1, 10, 12, 0], // DR0121 Labu air, segar
+  labumadu: [51, 1, 0, 10, 4, 723, 2, 40, 0], // DR0122 Labu madu/labu mentega, segar
+  lele: [112, 20, 2, 2, 0, 13, 0, 18, 0], // GR0312 Lele, segar
+  lengkeng: [77, 1, 0, 17, 1, 2, 68, 7, 0], // ER0147 Lengkeng/kelengkeng
+  lobak: [21, 0, 0, 4, 1, 0, 32, 35, 0], // DR0126 Lobak, segar
+  maizena: [341, 0, 0, 85, 7, 0, 0, 20, 1], // AP0376 Tepung maizena
+  marie: [406, 7, 10, 70, 3, 1, 0, 0, 0], // AP0171 Biskuit marie
+  merahsegar: [171, 11, 2, 28, 2, 0, 6, 293, 3], // CR0027 Kacang merah, segar
+  merang: [30, 3, 0, 4, 2, 0, 0, 14, 1], // DR0089 Jamur merang, segar
+  misoa: [345, 8, 2, 78, 0, 0, 0, 52, 8], // AP0023 Misoa, kering
+  mutiara: [347, 0, 0, 85, 4, 0, 0, 30, 0], // BP0169 Sagu mutiara, kering, mentah
+  pisangraja: [133, 1, 0, 31, 5, 43, 10, 10, 0], // ER0089 Pisang raja, segar
+  puyuh: [116, 10, 7, 1, 0, 1064, 0, 65, 3], // HR0011 Telur burung puyuh, segar
+  rotitawar: [312, 10, 7, 51, 0, 69, 2, 66, 2], // AP0345 Roti tawar
+  rumputlaut: [198, 11, 1, 35, 20, 0, 0, 378, 8], // DR0316 Rumput laut kering/nori/seaweed
+  sagu: [347, 0, 0, 85, 4, 0, 0, 30, 0], // BP0198 Tepung sagu
+  sawo: [92, 0, 1, 22, 9, 0, 21, 25, 1], // ER0196 Sawo, segar
+  selada: [18, 1, 0, 2, 1, 128, 8, 22, 0], // DR0145 Selada/daun salad, segar
+  semi: [39, 2, 0, 7, 1, 1, 8, 7, 0], // DR0085 Jagung muda/semi, segar
+  sorgum: [380, 13, 2, 77, 7, 0, 0, 13, 2], // AR0034 Sorgum
+  soun: [356, 0, 0, 87, 4, 0, 0, 20, 0], // AP0360 Soun, kering, mentah
+  spageti: [139, 7, 2, 22, 1, 0, 0, 109, 4], // AP0106 Spaghetti
+  srikaya: [113, 1, 0, 25, 2, 4, 22, 27, 0], // ER0015 Buah nona / srikaya, segar
+  sukun: [106, 1, 0, 24, 1, 84, 58, 37, 1], // ER0110 Sukun tua, segar
+  susukedelai: [56, 3, 2, 5, 0, 8, 2, 50, 0], // CP0060 Susu kedelai
+  sutra: [63, 6, 3, 0, 2, 0, 0, 28, 1], // CP0160 Tahu sutra/tahu jepang/tahu cina
+  taoge: [34, 3, 0, 4, 1, 3, 5, 166, 0], // DR0148 Taoge, segar
+  tenggiri: [119, 21.3, 3.6, 0.4, 0, 7, 0, 10, 0], // GR0334 Tenggiri
+  tepungberas: [353, 7, 0, 80, 2, 0, 0, 5, 0], // AP0004 Tepung beras, mentah
+  teri: [74, 10, 1, 4, 0, 14, 0, 972, 3], // GR0068 Ikan teri, segar
+  terigu: [333, 9, 1, 77, 0, 0, 0, 22, 5], // AP0025 Tepung terigu
+  tongkol: [100, 13, 1, 8, 0, 181, 4, 92, 1], // GR0070 Ikan tongkol, segar
+  tuna: [115, 23, 1, 0, 0, 8, 2, 5, 0], // GR0203 Ikan marylin/tuna
+  ubikuning: [106, 0, 0, 25, 4, 2, 21, 30, 0], // BR0028 Ubi jalar, kuning, segar
+  ubiungu: [147, 3, 0, 31, 5, 0, 4, 28, 0], // BR0045 Ubi jalar ungu, mentah
+  udang: [91, 21, 0, 0, 0, 18, 0, 136, 8], // GR0084 Udang, segar
   nol: [0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
 export const NUT = [
@@ -63,7 +128,7 @@ export const NUT = [
   ['Zat besi', 'mg', 22],
 ];
 // b: [kunci gizi, gram, nama, takaran]; s: [langkah, menit pewaktu]
-export const R = [
+const DASAR = [
   {
     id: 'bubur-ayam',
     n: 'Bubur ayam wortel',
@@ -1294,6 +1359,7 @@ export const R = [
     ],
   },
 ];
+export const R = [...DASAR, ...TAMBAHAN];
 export const MEAL = { sarapan: 'Sarapan', camilan: 'Camilan', siang: 'Makan siang', malam: 'Makan malam' },
   SLOTS = Object.keys(MEAL);
 export const F = {
@@ -1312,29 +1378,70 @@ export const DN = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
 /** Bahan untuk saringan di layar Resep: [nama, kunci gizi yang termasuk]. Gambarnya di art.js. */
 export const BAHAN = {
   ayam: ['Ayam', ['ayam']],
-  ikan: ['Ikan', ['nila', 'kakap']],
+  ikan: [
+    'Ikan',
+    [
+      'nila',
+      'kakap',
+      'gabus',
+      'tuna',
+      'tongkol',
+      'tenggiri',
+      'dori',
+      'bandeng',
+      'kembung',
+      'lele',
+      'bawal',
+      'kerapu',
+      'cakalang',
+      'teri',
+    ],
+  ],
+  udang: ['Udang dan cumi', ['udang', 'cumi']],
   sapi: ['Daging sapi', ['sapi']],
-  telur: ['Telur', ['telur']],
-  tahu: ['Tahu', ['tahu']],
+  telur: ['Telur', ['telur', 'puyuh']],
+  tahu: ['Tahu', ['tahu', 'sutra']],
   tempe: ['Tempe', ['tempe']],
+  kacang: ['Kacang', ['kacanghijau', 'merahsegar', 'edamame']],
   wortel: ['Wortel', ['wortel']],
   kentang: ['Kentang', ['kentang']],
-  bayam: ['Bayam', ['bayam']],
-  sawi: ['Sawi', ['sawi', 'sawiputih']],
-  buncis: ['Buncis', ['buncis']],
-  labu: ['Labu kuning', ['labu']],
-  labusiam: ['Labu siam', ['labusiam']],
-  brokoli: ['Brokoli', ['brokoli']],
-  jagung: ['Jagung', ['jagung']],
+  bayam: ['Bayam dan kangkung', ['bayam', 'kangkung', 'kelor', 'katuk']],
+  sawi: ['Sawi', ['sawi', 'sawiputih', 'caisin']],
+  buncis: ['Buncis dan kapri', ['buncis', 'kacangpanjang', 'kapri']],
+  labu: ['Labu kuning', ['labu', 'labumadu']],
+  labusiam: ['Labu siam dan oyong', ['labusiam', 'labuair', 'oyong']],
+  brokoli: ['Brokoli', ['brokoli', 'kembangkol']],
+  jagung: ['Jagung', ['jagung', 'semi']],
+  jamur: ['Jamur', ['jamur', 'merang', 'kuping']],
+  lobak: ['Lobak dan bit', ['lobak', 'bit']],
   timun: ['Timun', ['timun']],
-  umbi: ['Ubi dan singkong', ['ubi', 'singkong', 'talas']],
-  nasi: ['Beras', ['beras', 'berasmerah']],
-  mi: ['Mi dan bihun', ['mi', 'bihun', 'makaroni']],
+  umbi: ['Ubi dan singkong', ['ubi', 'ubikuning', 'ubiungu', 'singkong', 'talas', 'sukun']],
+  nasi: ['Beras', ['beras', 'berasmerah', 'ketan', 'ketanhitam', 'sorgum', 'jali']],
+  mi: ['Mi dan bihun', ['mi', 'bihun', 'makaroni', 'misoa', 'soun', 'spageti']],
   oat: ['Oatmeal', ['oat']],
-  roti: ['Roti', ['roti']],
-  pisang: ['Pisang', ['pisang', 'kepok']],
-  buah: ['Buah lain', ['pepaya', 'melon', 'semangka', 'apel', 'pir', 'naga', 'kurma']],
-  susu: ['Susu', ['susu', 'yogurt']],
+  roti: ['Roti', ['roti', 'rotitawar', 'marie']],
+  tepung: ['Tepung', ['terigu', 'tepungberas', 'sagu', 'mutiara', 'hunkwe']],
+  pisang: ['Pisang', ['pisang', 'kepok', 'pisangraja']],
+  buah: [
+    'Buah lain',
+    [
+      'pepaya',
+      'melon',
+      'semangka',
+      'apel',
+      'pir',
+      'naga',
+      'kurma',
+      'blewah',
+      'sawo',
+      'kesemek',
+      'srikaya',
+      'lengkeng',
+      'bengkuang',
+      'kelapaair',
+    ],
+  ],
+  susu: ['Susu dan yogurt', ['susu', 'yogurt', 'susukedelai']],
 };
 /** Apakah resep memakai semua bahan yang dipilih. */
 export const uses = (r, picks) => picks.every((k) => r.b.some((b) => BAHAN[k][1].includes(b[0])));

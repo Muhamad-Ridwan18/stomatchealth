@@ -66,7 +66,8 @@ export const markable = () => nextMeal() || [...SLOTS].reverse().find((m) => !to
 function rotated(m) {
   const day = Math.floor(ago(0).getTime() / 864e5) * 7 + SLOTS.indexOf(m) * 5,
     recent = new Set([0, 1, 2, 3].flatMap((n) => Object.values(S.log[dk(ago(n))]?.eat ?? {}).map((e) => e.menu))),
-    l = R.filter((r) => r.w.includes(m) && shown().includes(r)),
+    ok = new Set(shown()),
+    l = R.filter((r) => r.w.includes(m) && ok.has(r)),
     fresh = l.filter((r) => !recent.has(r.id));
   return [...fresh.map((_, i) => fresh[(i + day) % fresh.length]), ...l.filter((r) => recent.has(r.id))];
 }

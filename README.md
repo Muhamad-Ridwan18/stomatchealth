@@ -18,7 +18,8 @@ Notifikasi bisa dicoba di `localhost` lewat Chrome. Di HP, alamatnya harus HTTPS
 
 | Lokasi | Isi |
 | --- | --- |
-| `public/js/data.js` | Resep dan angka gizi. Tambah atau ubah resep di sini. |
+| `public/js/resep.js` | Resep dalam bentuk teks. Tambah resep baru di akhir berkas ini, cara menulisnya ada di atasnya. |
+| `public/js/data.js` | Angka gizi bahan, kelompok bahan untuk saringan, dan 65 resep pertama. |
 | `public/js/art.js` | Gambar makanan dan ikon |
 | `public/js/app.js` | Semua layar |
 | `public/js/store.js` | Catatan pengguna, disimpan di HP (localStorage) |

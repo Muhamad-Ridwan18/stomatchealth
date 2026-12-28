@@ -925,7 +925,7 @@ h2:focus {
 }
 
 /* Daftar resep panjang: gambar di luar layar tidak perlu digambar dulu */
-.chips ~ .card {
+#hasil .card {
   content-visibility: auto;
   contain-intrinsic-size: auto 270px;
 }
@@ -973,4 +973,34 @@ h2:focus {
   gap: 4px;
   background: var(--bg);
   padding-top: 10px;
+}
+
+/* Kotak cari di Resep */
+.find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 18px 0;
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  border-radius: 24px;
+  color: var(--mut);
+}
+.find:focus-within {
+  border-color: var(--leaf);
+}
+.find input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 18px;
+  color: var(--ink);
+}
+.menu button {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 88px;
 }

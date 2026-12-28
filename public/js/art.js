@@ -819,20 +819,436 @@ const RIM = {
   'labu-susu': '#fff',
   pepaya: '#8a55d6',
 };
+/* ---------- gambar otomatis untuk resep berbentuk teks (resep.js) ---------- */
+const chunk =
+  (a, b, k = 0.85) =>
+  (x, y, r) =>
+    cube(x, y, r, [a, b], k);
+const dot =
+  (a, b, rx = 15, ry = 11) =>
+  (x, y, r) =>
+    `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse cx="2" cy="4" rx="${rx}" ry="${ry}" fill="#0002"/><ellipse rx="${rx}" ry="${ry}" fill="${a}"/><path d="M${-rx * 0.5} ${-ry * 0.35}q${rx * 0.5} ${-ry * 0.4} ${rx} 0" stroke="${b}" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>`;
+const slab = (x, y, r) => fish(x, y, r, 0.42);
+const shrimp = (x, y, r) =>
+  `<g transform="translate(${x} ${y}) rotate(${r})" fill="none" stroke-linecap="round"><path d="M-14 12A18 18 0 1 1 16 10" stroke="#0002" stroke-width="13" transform="translate(2 4)"/><path d="M-14 12A18 18 0 1 1 16 10" stroke="#ff9a76" stroke-width="13"/><path d="M-15-1l7 3M-5-13l3 7M9-12l-4 6M17-1l-7 3" stroke="#fff1e6" stroke-width="3"/><path d="M15 12l8 6M15 12l1 10" stroke="#e8694a" stroke-width="5"/></g>`;
+const ring = (x, y) =>
+  `<g transform="translate(${x} ${y})" fill="none"><circle cx="2" cy="4" r="14" stroke="#0002" stroke-width="9"/><circle r="14" stroke="#fffaf6" stroke-width="9"/><circle r="18" stroke="#e9c9d6" stroke-width="2"/></g>`;
+const pod = (x, y, r) =>
+  `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-28 0Q0-22 28 0 0 18-28 0Z" fill="#0002" transform="translate(2 4)"/><path d="M-28 0Q0-22 28 0 0 18-28 0Z" fill="#6cbf55"/><g fill="#9ade7c"><circle cx="-11" cy="-1" r="5"/><circle cx="1" cy="-2" r="5.5"/><circle cx="13" cy="-1" r="5"/></g></g>`;
+const babyCorn = (x, y, r) =>
+  `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-26-7H12Q28 0 12 7H-26Z" fill="#0002" transform="translate(2 4)"/><path d="M-26-7H12Q28 0 12 7H-26Z" fill="#ffe07a"/><path d="M-20-2H12M-20 3H12" stroke="#e5b93c" stroke-width="2.5" stroke-dasharray="3 4"/></g>`;
+const sprout = (x, y, r) =>
+  `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-18 6q16-16 32-4" stroke="#fffdf2" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="16" cy="3" r="6" fill="#f0dd86"/></g>`;
+const kernels = (x, y) =>
+  each(
+    [
+      [-10, -6],
+      [4, -10],
+      [12, 3],
+      [-3, 5],
+      [-14, 9],
+    ],
+    (a, b, i) => `<ellipse cx="${x + a}" cy="${y + b}" rx="7" ry="6" fill="${i % 2 ? '#f0b01e' : '#ffcf3d'}" stroke="#d99512"/>`,
+  );
+const nori = (x, y, r) =>
+  `<rect x="${x - 15}" y="${y - 11}" width="30" height="22" rx="3" fill="#24463a" transform="rotate(${r} ${x} ${y})"/>`;
+const leaf = (k) => (x, y, r) => leafs(x - 22 * k, y, r, k);
+const greens = (k, c) => (x, y, r) => cabbage(x, y, r, k, c);
+const white = (x, y, r) =>
+  coin(x, y, 0.95).replace('#e8701a', '#dfe6cf').replace('#ff9238', '#fbfdf4').replace('#ffb469', '#eef3e2') + (r > 0 ? '' : '');
+/** Sepotong bahan di piring: (x, y, putaran). Bahan yang tidak ada di sini tidak digambar. */
+const BIT = {
+  ayam: chunk('#f3d3a2', '#d3a467'),
+  sapi: chunk('#a65a44', '#743426'),
+  tahu: chunk(...TOFU, 1),
+  sutra: chunk('#fffdf3', '#ece2c8', 1.05),
+  tempe: chunk('#dca765', '#a87436'),
+  telur: (x, y, r) => egg(x, y, r / 3, 0.85),
+  puyuh: (x, y, r) => egg(x, y, r / 3, 0.55),
+  wortel: (x, y) => coin(x, y, 0.9),
+  kentang: chunk(...POTATO),
+  labu: chunk(...PUMPKIN, 0.9),
+  labumadu: chunk(...PUMPKIN, 0.9),
+  ubikuning: chunk('#ffa94d', '#d97a1f'),
+  ubiungu: chunk('#9465cf', '#6a3fa6'),
+  singkong: chunk('#fffbe9', '#e0d2a2'),
+  jagung: kernels,
+  semi: babyCorn,
+  buncis: (x, y, r) => bean(x, y, r, 0.72),
+  kacangpanjang: (x, y, r) => bean(x, y, r, 0.6),
+  kapri: pod,
+  edamame: dot('#8fce5f', '#c8ee9f', 14, 11),
+  merahsegar: dot('#8f2f35', '#c4686c', 13, 9),
+  bayam: leaf(0.8),
+  kangkung: leaf(0.95),
+  katuk: leaf(0.6),
+  kelor: leaf(0.45),
+  caisin: greens(0.7, ['#5fb35f', '#e3f4c8']),
+  sawi: greens(0.72, GREEN),
+  selada: greens(0.85, ['#8fd06a', '#e6f8cf']),
+  sawiputih: greens(0.75),
+  brokoli: (x, y, r) => broc(x, y, r / 3, 0.75),
+  kembangkol: (x, y, r) => caul(x, y, r / 3, 0.8),
+  oyong: chunk('#cfe8b0', '#7fb557', 0.85),
+  labusiam: chunk(...CHAYOTE, 0.85),
+  labuair: chunk('#eef7d8', '#b9d797', 0.95),
+  lobak: white,
+  bit: chunk('#b3244f', '#7d1236'),
+  timun: (x, y) => cuke(x, y, 0.85),
+  jamur: (x, y, r) => mush(x, y, r / 2, 0.75),
+  merang: (x, y, r) => mush(x, y, r / 2, 0.68),
+  kuping: dot('#5a4038', '#8a6a5e', 17, 11),
+  taoge: sprout,
+  rumputlaut: nori,
+  udang: shrimp,
+  cumi: ring,
+  teri: (x, y, r) => fish(x, y, r, 0.26),
+  ...Object.fromEntries(
+    [
+      'nila',
+      'kakap',
+      'gabus',
+      'tuna',
+      'tongkol',
+      'tenggiri',
+      'dori',
+      'bandeng',
+      'kembung',
+      'lele',
+      'bawal',
+      'kerapu',
+      'cakalang',
+    ].map((k) => [k, slab]),
+  ),
+  pisang: (x, y) => ban(x, y, 0.8),
+  kepok: (x, y) => ban(x, y, 0.85),
+  pisangraja: (x, y) => ban(x, y, 0.85),
+  apel: (x, y, r) => appleBit(x, y, r / 2, 0.8),
+  pir: (x, y, r) => pearBit(x, y, r / 2, 0.55),
+  naga: (x, y, r) => dragon(x, y, r, 0.9),
+  melon: chunk(...MELON, 0.9),
+  pepaya: chunk(...PAPAYA, 0.9),
+  semangka: chunk('#f2445c', '#bf2740', 0.9),
+  blewah: chunk('#ffb27a', '#e58a4a', 0.8),
+  bengkuang: chunk('#fffef6', '#dcd6c2', 0.95),
+  kesemek: chunk('#ff8f2b', '#d9660f', 1),
+  sawo: (x, y, r) =>
+    `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse cx="3" cy="5" rx="34" ry="27" fill="#0002"/><ellipse rx="34" ry="27" fill="#7a4a2a"/><ellipse rx="28" ry="21" fill="#c98a58"/><path d="M-9 0h7M4 0h7" stroke="#3b2013" stroke-width="7" stroke-linecap="round"/></g>`,
+  srikaya: (x, y, r) =>
+    `<g transform="translate(${x} ${y}) rotate(${r})"><circle cx="3" cy="6" r="36" fill="#0002"/><circle r="36" fill="#7fb06a"/><circle r="28" fill="#fdf9e8"/><path d="M-14-8v6M0-16v6M13-6v6M-8 10v6M8 11v6" stroke="#3a2b20" stroke-width="5" stroke-linecap="round"/></g>`,
+  lengkeng: dot('#fbf6ea', '#ffffff', 15, 14),
+  kurma: (x, y, r) => date(x, y, r, 0.65),
+  kolang: dot('#f4f7f2', '#ffffff', 16, 10),
+  oat: dot('#d9b98a', '#f0dcb8', 9, 6),
+  kelapamuda: dot('#ffffff', '#eef3ea', 18, 6),
+};
+/** Bahan yang digambar, yang pertama adalah bahan utama menurut urutan di resep. */
+const bits = (r, skip = []) => r.b.map((b) => b[0]).filter((k) => BIT[k] && !skip.includes(k));
+const put = (q, keys, spots) =>
+  keys.length
+    ? each(spots, (x, y, i) => BIT[keys[i % keys.length]](x + (q() - 0.5) * 12, y + (q() - 0.5) * 10, (q() - 0.5) * 80))
+    : '';
+/** Tujuh tempat menyebar di mangkuk, diputar supaya tiap resep berbeda. */
+const spread = (q, n = 7, R0 = 66) => {
+  const a = q() * 6.28;
+  return Array.from({ length: n }, (_, i) =>
+    i === n - 1
+      ? [200, 150]
+      : [200 + Math.cos(a + (i * 6.28) / (n - 1)) * R0, 150 + Math.sin(a + (i * 6.28) / (n - 1)) * R0 * 0.92],
+  );
+};
+const sauce = (c, x = 238, y = 146) => (c ? `<ellipse cx="${x}" cy="${y}" rx="66" ry="58" fill="${c}" opacity=".5"/>` : '');
+const has = (r, ...k) => r.b.some((b) => k.includes(b[0]));
+const herb = (r) =>
+  r.b.some((b) => /seledri|kemangi/i.test(b[2])) ? leafs(176, 128, -24, 0.42) + leafs(214, 176, 20, 0.42) : '';
+const swirl = (c = '#fff') =>
+  `<path d="M132 150c0-56 134-58 134-4 0 44-98 46-98 6 0-26 60-28 60 0" stroke="${c}" stroke-width="9" opacity=".55" fill="none" stroke-linecap="round"/>`;
+const log = (x, y, a, c, fill, w = 58) =>
+  `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="${-w + 3}" y="-14" width="${w * 2}" height="44" rx="20" fill="#0002"/><rect x="${-w}" y="-20" width="${w * 2}" height="42" rx="20" fill="${c}"/><path d="M${-w + 18}-9H${w - 26}" stroke="#fff" stroke-width="5" opacity=".45" stroke-linecap="round"/><ellipse cx="${w - 12}" cy="1" rx="13" ry="20" fill="#fff3d8"/><ellipse cx="${w - 12}" cy="1" rx="8" ry="13" fill="${fill}"/></g>`;
+const disc = (x, y, c, k = 1) =>
+  `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="4" cy="8" rx="34" ry="29" fill="#0002"/><ellipse cy="4" rx="34" ry="29" fill="${c}"/><ellipse cy="4" rx="34" ry="29" fill="#0002"/><ellipse rx="34" ry="29" fill="${c}"/><path d="M-18-8q16-12 34-2M-12 8h6M6 10h7M-2-1h5" stroke="#fff" opacity=".5" stroke-width="4" stroke-linecap="round" fill="none"/></g>`;
+const brick = (x, y, c, a = 0, w = 74, h = 50) =>
+  `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="${-w / 2 + 4}" y="${-h / 2 + 8}" width="${w}" height="${h + 12}" rx="10" fill="#0002"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h + 14}" rx="10" fill="${c}"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h + 14}" rx="10" fill="#0002"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="10" fill="${c}"/></g>`;
+const toast = (x, y, a) =>
+  `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-54" y="-56" width="116" height="116" rx="16" fill="#0002"/><rect x="-58" y="-62" width="116" height="116" rx="16" fill="#a8672c"/><rect x="-50" y="-54" width="100" height="100" rx="12" fill="#ecc283"/></g>`;
+const RICE = ['beras', 'berasmerah', 'sorgum', 'ketan', 'ketanhitam', 'jali'];
+const NOODLE = ['mi', 'bihun', 'misoa', 'soun', 'spageti'];
+const LINE = [
+  [214, 104],
+  [260, 126],
+  [212, 156],
+  [258, 176],
+  [168, 208],
+  [214, 214],
+];
+/** Jenis gambar. Kunci di sini dipakai di kolom kelima resep.js. */
+const KIND = {
+  kuah: (r, q) =>
+    (has(r, 'mi') ? yellowNoodles(q, 18) : has(r, ...NOODLE) ? noodles(q, 14) : '') +
+    put(q, bits(r), spread(q, 9, 72)) +
+    (has(r, 'makaroni') ? mac(168, 120, -20) + mac(238, 176, 30) + mac(226, 108, 100) : '') +
+    herb(r),
+  krim: (r, q, c) =>
+    swirl() +
+    put(q, bits(r, r.n.includes('Labu madu') ? [] : ['susu']).slice(0, 3), [
+      [176, 132],
+      [222, 124],
+      [236, 166],
+      [186, 176],
+    ]),
+  bubur: (r, q) => {
+    const k = bits(r);
+    return k.length ? put(q, k, spread(q, 6, 46)) : swirl('#c98a4a');
+  },
+  nasi: (r, q, c) => {
+    const red = has(r, 'berasmerah', 'sorgum'),
+      tint = c && /^Nasi/.test(r.n) && !red,
+      mound = red
+        ? redRice(q, 142, 122, 50)
+        : rice(q, 142, 122, 50)
+            .replaceAll('#fffdf4', tint ? c : '#fffdf4')
+            .replaceAll('#e6dfc9', tint ? '#fff3c4' : '#e6dfc9');
+    return (
+      sauce(tint ? '' : c) +
+      (has(r, ...RICE) ? mound : '') +
+      put(q, bits(r), has(r, ...RICE) ? LINE : [...LINE, [146, 104], [140, 152]]) +
+      herb(r)
+    );
+  },
+  ikan: (r, q, c) => {
+    const k = bits(r).filter((x) => BIT[x] !== slab);
+    return (
+      (has(r, 'beras') ? rice(q, 134, 112, 42) : '') +
+      sauce(c, 222, 150) +
+      fish(226, 142, -14, 0.95) +
+      put(q, k, [
+        [142, 196],
+        [184, 212],
+        [228, 210],
+        [268, 194],
+      ])
+    );
+  },
+  mi: (r, q, c) =>
+    `<ellipse cx="200" cy="150" rx="92" ry="82" fill="${c}" opacity=".55"/>` +
+    (has(r, 'makaroni')
+      ? each(
+          [
+            [140, 120],
+            [186, 96],
+            [240, 110],
+            [264, 154],
+            [230, 198],
+            [176, 204],
+            [132, 170],
+            [200, 150],
+          ],
+          (x, y, i) => mac(x, y, i * 47),
+        )
+      : yellowNoodles(q, 26)) +
+    put(q, bits(r), spread(q, 6, 44)) +
+    herb(r),
+  tim: (r, q) => rice(q, 200, 150, 84) + put(q, bits(r), spread(q, 6, 42)),
+  sayur: (r, q) => put(q, bits(r), [...spread(q, 8, 70), [168, 132], [232, 168]]),
+  buah: (r, q) => put(q, bits(r, ['yogurt']), spread(q, bits(r).length === 1 && has(r, 'sawo', 'srikaya') ? 4 : 9, 70)),
+  bola: (r, q, c) =>
+    each(spread(q, 7, 64), (x, y) =>
+      ball(x, y, 0.95)
+        .replace('#d9ad7c', c)
+        .replace('#ebc99c', c)
+        .replace('</g>', '<circle cx="-7" cy="-8" r="9" fill="#fff" opacity=".28"/></g>'),
+    ) +
+    put(
+      q,
+      bits(r).filter((k) => ['timun', 'sawi'].includes(k)),
+      [
+        [126, 214],
+        [274, 90],
+      ],
+    ),
+  kotak: (r, q, c) => {
+    const isi = bits(r, ['telur', 'oat']),
+      k = isi.length ? isi : bits(r);
+    return (
+      each(
+        [
+          [150, 112],
+          [240, 118],
+          [158, 190],
+          [248, 196],
+        ],
+        (x, y, i) => brick(x, y, c, (i % 2 ? 1 : -1) * 4),
+      ) +
+      put(q, k, [
+        [150, 106],
+        [240, 112],
+        [158, 184],
+        [248, 190],
+      ]).replace(/^/, '')
+    );
+  },
+  lapis: (r, q, c) =>
+    each(
+      [
+        [150, 116],
+        [242, 122],
+        [196, 196],
+      ],
+      (x, y, i) => brick(x, y + 8, c, i * 5 - 5, 80, 48) + brick(x, y - 8, '#fff8ea', i * 5 - 5, 80, 40),
+    ),
+  iris: (r, q, c) =>
+    each(
+      [
+        [146, 110],
+        [204, 96],
+        [250, 134],
+        [172, 160],
+        [226, 182],
+      ],
+      (x, y) => disc(x, y, c, 0.95),
+    ) +
+    put(q, bits(r, ['ayam', 'telur']), [
+      [132, 206],
+      [170, 224],
+      [284, 176],
+    ]),
+  cakram: (r, q, c) =>
+    each(
+      [
+        [154, 114],
+        [236, 108],
+        [190, 176],
+        [262, 178],
+      ],
+      (x, y) => disc(x, y, c, 1.1),
+    ) +
+    put(
+      q,
+      bits(r).filter((k) => ['sawi', 'pisang'].includes(k)),
+      [[126, 188]],
+    ),
+  gulung: (r, q, c) => {
+    const w = { roti: '#d9a35c', selada: '#e8c48a', terigu: '#f2cf5e' },
+      k = Object.keys(w).find((x) => has(r, x));
+    return (
+      log(188, 98, -10, c, w[k] || '#ffe08a') +
+      log(212, 154, -10, c, w[k] || '#ffe08a') +
+      log(190, 210, -10, c, w[k] || '#ffe08a')
+    );
+  },
+  bungkus: (r, q) =>
+    leafWrap(
+      put(q, bits(r), [
+        [150, 134],
+        [200, 126],
+        [250, 140],
+        [174, 172],
+        [226, 174],
+      ]) || rice(q, 200, 152, 40),
+    ),
+  roti: (r, q) =>
+    toast(172, 168, 10) +
+    put(q, bits(r), [
+      [132, 120],
+      [168, 100],
+      [250, 206],
+      [196, 214],
+    ]) +
+    toast(218, 136, 10) +
+    (has(r, 'ubiungu') ? '<path d="M184 110q34-16 62 4t10 44q-40 18-72-6t0-42z" fill="#8b5fc0"/>' : ''),
+  panekuk: (r, q) =>
+    pancake(196, 172, 1.35) +
+    pancake(204, 152, 1.3) +
+    pancake(198, 130, 1.25) +
+    put(q, bits(r, ['telur']), [
+      [180, 122],
+      [222, 128],
+    ]),
+  dadar: (r, q) =>
+    `<path d="M104 176C96 96 300 84 300 164 270 214 140 224 104 176Z" fill="#0002" transform="translate(3 8)"/><path d="M104 176C96 96 300 84 300 164 270 214 140 224 104 176Z" fill="#ffd25a"/><path d="M118 176q80 34 168-10" stroke="#e5a92f" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M130 140q60-34 130-10" stroke="#ffeaa6" stroke-width="8" fill="none" stroke-linecap="round"/>` +
+    put(q, bits(r, ['telur']), [
+      [158, 146],
+      [204, 134],
+      [246, 150],
+      [196, 172],
+    ]),
+  telur: () =>
+    each(
+      [
+        [148, 116],
+        [234, 108],
+        [176, 182],
+        [258, 178],
+      ],
+      (x, y, i) => egg(x, y, i * 24 - 30, 1.35) + shred(rnd(i + 5), x, y, 14, 10, 3),
+    ),
+  kepal: (r, q) =>
+    each(
+      [
+        [144, 128],
+        [242, 118],
+        [200, 200],
+      ],
+      (x, y, i) =>
+        `<g transform="translate(${x} ${y}) rotate(${i * 9 - 9})"><path d="M0-48Q12-48 20-34L48 22Q54 40 36 42H-36Q-54 40-48 22L-20-34Q-12-48 0-48Z" fill="#0002" transform="translate(4 7)"/><path d="M0-48Q12-48 20-34L48 22Q54 40 36 42H-36Q-54 40-48 22L-20-34Q-12-48 0-48Z" fill="${has(r, 'berasmerah') ? '#c98a78' : '#fffdf4'}" stroke="#0001" stroke-width="3"/><rect x="-18" y="8" width="36" height="34" rx="3" fill="#24463a"/></g>`,
+    ),
+  sate: (r, q) =>
+    rice(q, 138, 104, 36) +
+    each(
+      [
+        [210, 110],
+        [214, 152],
+        [206, 194],
+      ],
+      (x, y) =>
+        `<g transform="translate(${x} ${y}) rotate(-6)"><path d="M-78 0H88" stroke="#d9b98a" stroke-width="5" stroke-linecap="round"/>${[-34, 0, 34].map((v) => cube(v, 0, 4, ['#b8692e', '#7e4118'], 0.75)).join('')}</g>`,
+    ) +
+    cuke(140, 222, 0.8) +
+    cuke(270, 82, 0.7),
+  siomay: () =>
+    each(
+      [
+        [150, 114],
+        [238, 108],
+        [148, 190],
+        [244, 186],
+        [196, 150],
+      ],
+      (x, y) =>
+        `<g transform="translate(${x} ${y})"><circle cx="3" cy="7" r="30" fill="#0002"/><path d="M-30 0Q-26-26 0-28 26-26 30 0 28 28 0 30-28 28-30 0Z" fill="#fbe9b8"/><circle r="19" fill="#eac79a"/><circle cx="1" r="6" fill="#ff9238"/><path d="M-26-8l8 4M-10-25l3 8M12-24l-4 8M26-6l-8 3M22 16l-7-5M-22 16l7-5" stroke="#dcbf7c" stroke-width="3" stroke-linecap="round"/></g>`,
+    ),
+  puding: (r, q, c) =>
+    `<ellipse cx="206" cy="190" rx="84" ry="34" fill="#0002"/><path d="M136 112q64-24 128 0l16 68q-80 34-160 0z" fill="${c}"/><path d="M136 112q64-24 128 0l16 68q-80 34-160 0z" fill="#0001"/><ellipse cx="200" cy="112" rx="64" ry="21" fill="${c}"/><ellipse cx="200" cy="112" rx="64" ry="21" fill="#fff" opacity=".35"/>` +
+    put(q, bits(r), [
+      [178, 106],
+      [220, 108],
+    ]),
+  gelas: (r, q, c) =>
+    `<path d="M150 62H250L238 236H162Z" fill="#0002" transform="translate(6 8)"/><path d="M150 62H250L238 236H162Z" fill="#eaf4fb"/><path d="M155 92H245L235 230H165Z" fill="${c}"/><ellipse cx="200" cy="92" rx="45" ry="8" fill="#fff" opacity=".4"/><path d="M168 108l5 104" stroke="#fff" stroke-width="7" opacity=".55" stroke-linecap="round"/>` +
+    put(q, bits(r, ['oat', 'timun']), [
+      [122, 196],
+      [276, 190],
+      [270, 122],
+    ]),
+};
+const auto = (r, q) => KIND[r.g[0]](r, q, r.g[1]);
+const WET = ['kuah', 'krim', 'bubur'],
+  RIMS = ['#ee5fa7', '#8a55d6', '#ff8cc0', '#a97be8'];
 const BG = ['#ffb8dc', '#cdb5ff', '#ffd0e6', '#dcc9ff'];
 export function art(r, hero) {
   const i = R.indexOf(r),
     k = 'c' + ++uid,
-    b = BASE[r.id],
-    rim = RIM[r.id] || '#fff',
+    b = r.g ? WET.includes(r.g[0]) && r.g[1] : BASE[r.id],
+    rim = r.g ? (b || i % 3 === 0 ? RIMS[i % 4] : '#fff') : RIM[r.id] || '#fff',
     q = rnd(i * 991 + 77);
   return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="300" fill="${hero ? 'none' : BG[i % 4]}"/>
 <path d="M-10 236C60 60 300 20 420 40V130C320 110 150 160 40 310H-10Z" fill="#ff7dbd"/><path d="M-10 262C80 100 300 60 420 84V130C320 110 150 160 40 310H-10Z" fill="#9a6be8"/><path d="M70 160l-8 46M130 108l0 56M200 74l10 54M280 56l18 54" stroke="#fff" stroke-width="2.5" opacity=".6"/>
-<ellipse cx="208" cy="166" rx="138" ry="134" fill="#0003"/><circle cx="200" cy="150" r="134" fill="${rim}"/><circle cx="200" cy="150" r="134" fill="none" stroke="#0001" stroke-width="4"/><circle cx="200" cy="150" r="118" fill="${b ? '#fff' : '#f1f0ea'}"/><clipPath id="${k}"><circle cx="200" cy="150" r="110"/></clipPath><g clip-path="url(#${k})"><circle cx="200" cy="150" r="110" fill="${b || '#fbfaf5'}"/>${b ? '<path d="M90 150a110 110 0 0 1 220 0a110 98 0 0 0-220 0Z" fill="#0001"/>' : ''}${TOP[r.id](q)}</g></svg>`;
+<ellipse cx="208" cy="166" rx="138" ry="134" fill="#0003"/><circle cx="200" cy="150" r="134" fill="${rim}"/><circle cx="200" cy="150" r="134" fill="none" stroke="#0001" stroke-width="4"/><circle cx="200" cy="150" r="118" fill="${b ? '#fff' : '#f1f0ea'}"/><clipPath id="${k}"><circle cx="200" cy="150" r="110"/></clipPath><g clip-path="url(#${k})"><circle cx="200" cy="150" r="110" fill="${b || '#fbfaf5'}"/>${b ? '<path d="M90 150a110 110 0 0 1 220 0a110 98 0 0 0-220 0Z" fill="#0001"/>' : ''}${r.g ? auto(r, q) : TOP[r.id](q)}</g></svg>`;
 }
 export const ic = (p, s = 26) =>
   `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 export const I = {
+  find: '<path d="M16.5 16.5L21 21M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0z"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   heart: '<path d="M12 20C5 15 3 12 3 8.5a4.5 4.5 0 0 1 9-1.5 4.5 4.5 0 0 1 9 1.5C21 12 19 15 12 20z"/>',
   pen: '<path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/>',
@@ -867,6 +1283,15 @@ export const FI = {
 
 /** Gambar bahan untuk saringan resep, digambar di kotak 120 x 120. */
 const PIECE = {
+  udang: () => `<g transform="translate(60 60) scale(2)">${shrimp(0, 0, 0)}</g>`,
+  kacang: () =>
+    dot('#8f2f35', '#c4686c', 26, 18)(44, 44, -20) +
+    dot('#8fce5f', '#c8ee9f', 24, 17)(80, 62, 25) +
+    dot('#8f2f35', '#c4686c', 26, 18)(48, 86, 10),
+  jamur: () => mush(60, 50, 0, 1.7),
+  lobak: () => white(42, 50).replace('scale(0.95)', 'scale(1.7)') + cube(82, 78, 12, ['#b3244f', '#7d1236'], 1.2),
+  tepung: () =>
+    `<path d="M34 30h52l8 66q-34 12-68 0z" fill="#f6ead2"/><path d="M34 30h52l2 14H32z" fill="#e2cda2"/><path d="M46 62h28M46 74h28" stroke="#c9a96b" stroke-width="5" stroke-linecap="round"/>`,
   ayam: () => drum(52, 54, -8, 1),
   ikan: () => fish(60, 60, -14, 0.72),
   sapi: () =>

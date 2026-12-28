@@ -30,10 +30,15 @@ test('setiap bahan di saringan punya resep dan gambar, dan setiap resep bisa dit
     assert.match(piece(k), /^<svg/);
     for (const x of BAHAN[k][1]) assert.ok(N[x], x);
   }
-  for (const r of R) assert.ok(r.id === 'kacang-hijau' || Object.keys(BAHAN).some((k) => uses(r, [k])), r.id);
+  for (const r of R) assert.ok(Object.keys(BAHAN).some((k) => uses(r, [k])), r.id);
 });
 test('memilih beberapa bahan berarti resepnya memakai semuanya', () => {
   const l = R.filter((r) => uses(r, ['ayam', 'wortel', 'nasi']));
   assert.ok(l.length > 1);
   for (const r of l) for (const k of ['ayam', 'wortel']) assert.ok(r.b.some((b) => b[0] === k), r.id);
+});
+test('resep tidak memakai pantangan, dan namanya tidak ada yang kembar', () => {
+  assert.equal(new Set(R.map((r) => r.n.toLowerCase())).size, R.length);
+  for (const r of R)
+    for (const b of r.b) assert.doesNotMatch(b[2], /cabai|santan|goreng|tomat|jeruk|bawang|cokelat|kopi|teh|mint|minyak|mentega/i, r.id);
 });

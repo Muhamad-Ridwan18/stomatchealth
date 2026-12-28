@@ -35,6 +35,9 @@ const recipeAt = (h) => byId(h.match(/^(?:resep|masak)-(.+)$/)?.[1]);
 const eaten = (e) => (e.food ? esc(e.food) : byId(e.menu)?.n);
 let cat = 'semua', // saringan di Resep
   picks = [], // bahan yang dipilih di Resep
+  words = '', // kata yang dicari di Resep
+  many = 24, // jumlah kartu yang sudah tampil di Resep
+  listY = 0, // posisi gulir Resep sebelum membuka satu resep
   sel = null, // tanggal yang dibuka di Catatan
   step = 0, // langkah di mode masak
   tick = null, // penghitung waktu masak
@@ -83,21 +86,65 @@ function sweet(m) {
 }
 const inCat = (r) =>
   cat === 'semua' || r.w.includes(cat) || (cat === 'cepat' && r.m <= QUICK) || (cat === 'favorit' && S.fav.includes(r.id));
-const found = () => shown().filter((r) => inCat(r) && uses(r, picks));
+/** Semua kata yang dicari harus ada di nama resep atau bahannya. */
+const said = (r) => {
+  const t = `${r.n} ${r.b.map((b) => b[2]).join(' ')}`.toLowerCase();
+  return words
+    .toLowerCase()
+    .split(/\s+/)
+    .every((w) => t.includes(w));
+};
+const found = () => shown().filter((r) => inCat(r) && uses(r, picks) && said(r));
+const PAGE = 24;
+const card = (r) =>
+  `<button class="card" data-go="resep-${r.id}">${art(r)}${S.fav.includes(r.id) ? `<span class="love">${ic(I.heart)}</span>` : ''}<span class="info"><b>${r.n}</b><span class="mut">${r.m} menit, protein ${lvl(nut(r)[1], 1)}</span></span></button>`;
+/** Kartu ditampilkan bertahap supaya daftar panjang tetap ringan di HP. */
+function vCards() {
+  const l = found();
+  return `<p class="count mut" role="status">${l.length ? `${l.length} resep` : 'Belum ada resep yang cocok. Coba kata lain atau kurangi pilihannya.'}</p>
+${l.slice(0, many).map(card).join('')}
+${l.length > many ? '<button class="plain more" data-a="more">Tampilkan lebih banyak</button>' : ''}`;
+}
+const near = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && more(), { rootMargin: '600px' });
+function watchEnd() {
+  near.disconnect();
+  const b = $('.more');
+  if (b) near.observe(b);
+}
+function more() {
+  const b = $('.more'),
+    l = found();
+  if (!b) return;
+  b.insertAdjacentHTML(
+    'beforebegin',
+    l
+      .slice(many, many + PAGE)
+      .map(card)
+      .join(''),
+  );
+  many += PAGE;
+  if (many >= l.length) b.remove();
+  watchEnd();
+}
+/** Perbarui hasil saja, supaya kotak cari tidak kehilangan fokus saat mengetik. */
+function refind() {
+  many = PAGE;
+  $('#hasil').innerHTML = vCards();
+  watchEnd();
+}
 function vList() {
   if (cat === 'favorit' && !S.fav.length) cat = 'semua';
-  const l = found();
   return `<header class="head"><h1>Resep ramah lambung</h1><p style="margin-top:6px">Semua tanpa cabai, santan, gorengan, tomat, dan jeruk.</p></header>
+<label class="find">${ic(I.find, 24)}<input id="cari" type="search" enterkeyhint="search" autocomplete="off" placeholder="Cari resep atau bahan" aria-label="Cari resep atau bahan" value="${esc(words)}"></label>
 <div class="chips" role="group" aria-label="Saring resep">${[['semua', 'Semua'], ...(S.fav.length ? [['favorit', 'Favorit']] : []), ['cepat', 'Cepat'], ...Object.entries(MEAL)].map(([k, n]) => `<button aria-pressed="${cat === k}" data-cat="${k}">${n}</button>`).join('')}</div>
 <div class="by"><button data-a="bahan" aria-pressed="${picks.length > 0}">${ic(I.bowl, 24)}Pilih bahan</button>${picks.map((k) => `<button class="on" data-unpick="${k}" aria-label="Hapus ${BAHAN[k][0]}">${piece(k)}${BAHAN[k][0]}${ic(I.x, 18)}</button>`).join('')}</div>
-${picks.length || cat !== 'semua' ? `<p class="count mut" role="status">${l.length ? `${l.length} resep` : 'Belum ada resep yang cocok. Coba kurangi pilihannya.'}</p>` : ''}
-${l.map((r) => `<button class="card" data-go="resep-${r.id}">${art(r)}${S.fav.includes(r.id) ? `<span class="love">${ic(I.heart)}</span>` : ''}<span class="info"><b>${r.n}</b><span class="mut">${r.m} menit, protein ${lvl(nut(r)[1], 1)}</span></span></button>`).join('')}
+<div id="hasil">${vCards()}</div>
 ${S.hide.length ? `<p class="foot" style="padding-top:0">Resep yang mengandung ${S.hide.map((h) => F[h].toLowerCase()).join(' dan ')} sedang disembunyikan. Bisa diubah di Catatan.</p>` : ''}`;
 }
 
 /** Pilih bahan dengan mengetuk gambar. Bahan yang tidak punya resep bersama pilihan tadi diredupkan. */
 function ingredients() {
-  const pool = () => shown().filter(inCat);
+  const pool = shown().filter((r) => inCat(r) && said(r));
   const draw = () => {
     const y = D.open ? D.scrollTop : 0,
       n = found().length;
@@ -105,7 +152,7 @@ function ingredients() {
 <div class="foods parts">${Object.entries(BAHAN)
       .map(([k, [name]]) => {
         const on = picks.includes(k),
-          dead = !on && !pool().some((r) => uses(r, [...picks, k]));
+          dead = !on && !pool.some((r) => uses(r, [...picks, k]));
         return `<button data-k="${k}" aria-pressed="${on}" ${dead ? 'disabled' : ''}>${piece(k)}${name}</button>`;
       })
       .join('')}</div>
@@ -118,6 +165,7 @@ function ingredients() {
       k = b?.dataset.k;
     if (k) {
       picks = picks.includes(k) ? picks.filter((x) => x !== k) : [...picks, k];
+      many = PAGE;
       draw();
       D.querySelector(`[data-k=${k}]`).focus({ preventScroll: true });
     } else if (b?.dataset.a === 'clear') {
@@ -246,6 +294,8 @@ function render(top) {
   if (h !== cur && h === 'catatan') sel = null;
   if (r && cur && !recipeAt(cur)) home = cur;
   keepAwake(!!ck);
+  if (cur === 'resep' && h !== cur) listY = y;
+  const back = h === 'resep' && recipeAt(cur);
   M.innerHTML = ck ? vCook(r) : r ? vRecipe(r) : h === 'resep' ? vList() : h === 'catatan' ? vLog() : vToday();
   $('.bar')?.remove();
   if (r && !ck)
@@ -258,7 +308,8 @@ function render(top) {
   $('#nav').innerHTML = TABS.map(
     ([k, n, i]) => `<button data-go="${k}" ${k === t ? 'aria-current="page"' : ''}>${ic(I[i])}${n}</button>`,
   ).join('');
-  M.scrollTop = top || h !== cur ? 0 : y;
+  M.scrollTop = back ? listY : top || h !== cur ? 0 : y;
+  watchEnd();
   cur = h;
 }
 function upd() {
@@ -436,6 +487,11 @@ function wipe() {
   };
 }
 D.addEventListener('close', () => upd());
+$('#main').addEventListener('input', (ev) => {
+  if (ev.target.id !== 'cari') return;
+  words = ev.target.value.trim();
+  refind();
+});
 
 /* ---------- pengingat dan pemasangan ---------- */
 const canInstall = () => !reminder.isInstalled() && (reminder.isIos || !!installEvent);
@@ -689,11 +745,13 @@ $('#app').addEventListener('click', (ev) => {
     else location.hash = d.go;
   } else if (d.cat) {
     cat = d.cat;
+    many = PAGE;
     const x = $('.chips').scrollLeft;
     render(1);
     $('.chips').scrollLeft = x;
   } else if (d.unpick) {
     picks = picks.filter((k) => k !== d.unpick);
+    many = PAGE;
     render();
   } else if (d.slot) choose(d.slot);
   else if (d.day) {
@@ -751,6 +809,9 @@ $('#app').addEventListener('click', (ev) => {
         break;
       case 'remind':
         toggleRemind();
+        break;
+      case 'more':
+        more();
         break;
       case 'bahan':
         ingredients();
