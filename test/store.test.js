@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { S, foodName, pastFoods, suspects } from '../public/js/store.js';
+import { S, ago, dk, foodName, pastFoods, pick, shown, suspects } from '../public/js/store.js';
 
 const day = (eat, sick = []) => ({ eat, sick: sick.map((t) => ({ t, f: [] })) });
 
@@ -34,4 +34,22 @@ test('makanan dicurigai kalau berulang kali disusul kambuh dalam 4 jam', () => {
 test('kambuh sebelum makan tidak dihitung', () => {
   const d = () => day({ siang: { t: 750, food: 'Soto' } }, [700]);
   assert.deepEqual(suspects({ '2026-12-20': d(), '2026-12-21': d() }), []);
+});
+
+test('saran menu tidak mengulang yang baru dimakan, dan menghormati pemicu', () => {
+  S.log = {};
+  S.hide = ['susu'];
+  for (let i = 0; i < 4; i++) {
+    const r = pick('siang');
+    assert.ok(!Object.values(S.log).some((d) => d.eat.siang.menu === r.id));
+    S.log[dk(ago(i))] = day({ siang: { t: 750, menu: r.id } });
+  }
+  for (const m of ['sarapan', 'camilan']) assert.ok(!pick(m).c?.includes('susu'));
+  S.hide = [];
+});
+
+test('resep favorit muncul paling atas', () => {
+  S.fav = ['semangka'];
+  assert.equal(shown()[0].id, 'semangka');
+  S.fav = [];
 });

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { art } from '../public/js/art.js';
 import { F, N, NUT, R, SLOTS, nut } from '../public/js/data.js';
 
 test('setiap resep lengkap', () => {
@@ -16,4 +17,10 @@ test('setiap bahan punya semua angka gizi', () => {
 });
 test('tetap ada menu di tiap waktu makan walau semua pemicu disembunyikan', () => {
   for (const s of SLOTS) assert.ok(R.some((r) => r.w.includes(s) && !r.c?.some((c) => F[c])), s);
+});
+test('waktu masak tidak lebih singkat dari jumlah penghitung waktunya', () => {
+  for (const r of R) assert.ok(r.s.reduce((a, x) => a + (x[1] ?? 0), 0) <= r.m, r.id);
+});
+test('setiap resep punya gambar', () => {
+  for (const r of R) assert.match(art(r), /^<svg/, r.id);
 });

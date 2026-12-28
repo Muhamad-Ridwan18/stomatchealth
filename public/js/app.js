@@ -1,4 +1,4 @@
-import { DN, F, MEAL, MN, NUT, R, SLOTS, cal, lvl, nut } from './data.js';
+import { DN, F, MEAL, MN, NUT, QUICK, R, SLOTS, cal, lvl, nut } from './data.js';
 import { FI, I, art, ic } from './art.js';
 import {
   S,
@@ -27,6 +27,8 @@ import * as reminder from './reminder.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Nama yang dimakan, siap ditaruh di HTML. Kosong kalau tidak dicatat. */
+/** Resep dari alamat layar: resep-<id> atau masak-<id>. */
+const recipeAt = (h) => byId(h.match(/^(?:resep|masak)-(.+)$/)?.[1]);
 const eaten = (e) => (e.food ? esc(e.food) : byId(e.menu)?.n);
 let cat = 'semua', // saringan di Resep
   sel = null, // tanggal yang dibuka di Catatan
@@ -34,6 +36,7 @@ let cat = 'semua', // saringan di Resep
   tick = null, // penghitung waktu masak
   ends = 0,
   cur = '', // layar yang sedang tampil
+  home = 'resep', // layar asal sebelum membuka resep
   busy = false, // pengingat sedang dinyalakan
   installEvent = null; // tawaran pasang dari Android
 
@@ -66,10 +69,14 @@ ${canInstall() ? `<div class="remind" style="margin-top:12px"><button data-a="in
 }
 
 function vList() {
-  const l = shown().filter((r) => cat === 'semua' || r.w.includes(cat));
+  if (cat === 'favorit' && !S.fav.length) cat = 'semua';
+  const l = shown().filter(
+    (r) =>
+      cat === 'semua' || r.w.includes(cat) || (cat === 'cepat' && r.m <= QUICK) || (cat === 'favorit' && S.fav.includes(r.id)),
+  );
   return `<header class="head"><h1>Resep ramah lambung</h1><p style="margin-top:6px">Semua tanpa cabai, santan, gorengan, tomat, dan jeruk.</p></header>
-<div class="chips" role="group" aria-label="Pilih waktu makan">${[['semua', 'Semua'], ...Object.entries(MEAL)].map(([k, n]) => `<button aria-pressed="${cat === k}" data-cat="${k}">${n}</button>`).join('')}</div>
-${l.map((r) => `<button class="card" data-go="resep-${r.id}">${art(r)}<span><b>${r.n}</b><span class="mut">${r.m} menit, protein ${lvl(nut(r)[1], 1)}</span></span></button>`).join('')}
+<div class="chips" role="group" aria-label="Saring resep">${[['semua', 'Semua'], ...(S.fav.length ? [['favorit', 'Favorit']] : []), ['cepat', 'Cepat'], ...Object.entries(MEAL)].map(([k, n]) => `<button aria-pressed="${cat === k}" data-cat="${k}">${n}</button>`).join('')}</div>
+${l.map((r) => `<button class="card" data-go="resep-${r.id}">${art(r)}${S.fav.includes(r.id) ? `<span class="love">${ic(I.heart)}</span>` : ''}<span class="info"><b>${r.n}</b><span class="mut">${r.m} menit, protein ${lvl(nut(r)[1], 1)}</span></span></button>`).join('')}
 ${S.hide.length ? `<p class="foot" style="padding-top:0">Resep yang mengandung ${S.hide.map((h) => F[h].toLowerCase()).join(' dan ')} sedang disembunyikan. Bisa diubah di Catatan.</p>` : ''}`;
 }
 
@@ -78,7 +85,7 @@ const slotOf = (r) => SLOTS.find((m) => plan()[m] === r.id && !today().eat[m]);
 function vRecipe(r) {
   const t = nut(r),
     pl = slotOf(r);
-  return `<header class="head" style="padding-bottom:0"><button class="back" data-a="back">${ic(I.back)}Kembali</button><h1 style="margin-top:4px">${r.n}</h1><p>${r.m} menit, untuk 1 orang${pl ? `. Pilihanmu untuk ${MEAL[pl].toLowerCase()}.` : ''}</p><div class="dish" style="margin-top:4px">${art(r, 1)}</div></header>
+  return `<header class="head" style="padding-bottom:0"><div class="row"><button class="back" data-a="back">${ic(I.back)}Kembali</button><span class="grow"></span><button class="fav" data-a="fav" aria-pressed="${S.fav.includes(r.id)}">${ic(I.heart)}Favorit</button></div><h1 style="margin-top:4px">${r.n}</h1><p>${r.m} menit, untuk 1 orang${pl ? `. Pilihanmu untuk ${MEAL[pl].toLowerCase()}.` : ''}</p><div class="dish" style="margin-top:4px">${art(r, 1)}</div></header>
 <div class="pad"><p>${r.why}</p></div>
 <section style="padding:0 18px"><ul class="giz"><li>Kalori<b>${cal(t[0])}</b></li><li>Protein<b>${lvl(t[1], 1)}</b></li><li>Lemak<b>${lvl(t[2], 2)}</b></li><li>Serat<b>${lvl(t[4], 4)}</b></li><li>Vitamin A<b>${lvl(t[5], 5)}</b></li><li>Vitamin C<b>${lvl(t[6], 6)}</b></li></ul>
 <details id="gizi"><summary>Lihat angka lengkap</summary><ul class="kv">${t.map((v, i) => `<li>${NUT[i][0]}<b>${fmt(v, i)}</b></li>`).join('')}</ul><p class="small mut" style="padding-bottom:12px">Perkiraan untuk 1 porsi, dihitung dari bahan mentah dengan Data Komposisi Pangan Indonesia (panganku.org). Vitamin C berkurang saat dimasak.</p></details></section>
@@ -152,7 +159,7 @@ const TABS = [
 ];
 function render(top) {
   const h = location.hash.slice(1) || 'hari-ini',
-    r = R.find((r) => h.endsWith('-' + r.id) && /^(resep|masak)-/.test(h)),
+    r = recipeAt(h),
     ck = r && h.startsWith('masak-');
   const M = $('#main'),
     y = M.scrollTop;
@@ -163,6 +170,7 @@ function render(top) {
   }
   if (ck && h !== cur) step = 0;
   if (h !== cur && h === 'catatan') sel = null;
+  if (r && cur && !recipeAt(cur)) home = cur;
   keepAwake(!!ck);
   M.innerHTML = ck ? vCook(r) : r ? vRecipe(r) : h === 'resep' ? vList() : h === 'catatan' ? vLog() : vToday();
   $('.bar')?.remove();
@@ -254,7 +262,7 @@ function choose(m, just) {
     .filter((r) => r.w.includes(m))
     .map(
       (r) =>
-        `<button aria-pressed="${r.id === now_}" data-pick="${r.id}">${art(r)}<span class="grow"><b>${r.n}</b><br><span class="small mut">${r.m} menit</span></span>${done ? '' : `<span class="go">${ic(I.go)}</span>`}</button>`,
+        `<button aria-pressed="${r.id === now_}" data-pick="${r.id}">${art(r)}<span class="grow"><b>${r.n}</b><br><span class="small mut">${r.m} menit${S.fav.includes(r.id) ? ', favorit' : ''}</span></span>${done ? '' : `<span class="go">${ic(I.go)}</span>`}</button>`,
     )
     .join('')}</div>
 ${done ? `<button class="main" data-a="close">${just ? 'Lewati' : 'Tutup'}</button><button class="mut" data-a="undo">${just ? 'Salah tekan, batalkan' : 'Batalkan catatan ini'}</button>` : ''}`);
@@ -490,7 +498,7 @@ $('#app').addEventListener('click', (ev) => {
   const b = ev.target.closest('button');
   if (!b || b.closest('#toast')) return;
   const d = b.dataset,
-    r = R.find((r) => cur.endsWith('-' + r.id));
+    r = recipeAt(cur);
   if (d.go) {
     if (d.go === cur) $('#main').scrollTop = 0;
     else location.hash = d.go;
@@ -560,8 +568,15 @@ $('#app').addEventListener('click', (ev) => {
         install();
         break;
       case 'back':
-        location.hash = 'resep';
+        location.hash = home;
         break;
+      case 'fav': {
+        const on = S.fav.includes(r.id);
+        S.fav = on ? S.fav.filter((x) => x !== r.id) : [...S.fav, r.id];
+        upd();
+        toast(on ? 'Dihapus dari favorit' : 'Masuk favorit, sekarang muncul paling atas');
+        break;
+      }
       case 'next':
         step++;
         stopT();
