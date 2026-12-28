@@ -21,8 +21,10 @@ import {
   shown,
   suspects,
   today,
+  week,
 } from './store.js';
 import * as reminder from './reminder.js';
+import * as personal from './personal.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -51,11 +53,12 @@ function vToday() {
   const when = !m
     ? `Sampai besok, sarapan jam ${hm(S.t.sarapan)}`
     : `Jam ${hm(S.t[m])}, ` + (d > 0 ? `${h ? h + ' jam ' : ''}${d % 60 ? (d % 60) + ' menit ' : ''}lagi` : 'sudah waktunya');
-  return `<section class="hero"><div class="brand">Stomatchealth</div><h1>${m ? MEAL[m] : 'Makan hari ini selesai'}</h1><p class="when">${when}</p>
+  return `<section class="hero"><div class="brand">${S.me.name ? `${personal.greeting()}, ${esc(S.me.name)}` : 'Stomatchealth'}</div><h1>${m ? MEAL[m] : 'Makan hari ini selesai'}</h1><p class="when">${when}</p>
 <button class="dish" data-go="resep-${r.id}">${art(r, 1)}<span class="cap"><span class="grow"><small>${mine ? 'Menu pilihanmu' : m ? 'Saran menu' : 'Saran untuk besok'}</small><b>${r.n}</b></span>${ic(I.go)}</span></button></section>
 <div class="duo"><button data-a="eat" ${k ? '' : 'disabled'}>${ic(I.ok, 34)}${k ? 'Sudah makan' : 'Semua tercatat'}</button><button data-a="sick">${ic(I.sick, 34)}Lambung sakit</button></div>
 ${m ? `<div style="padding:4px 18px 0;text-align:center"><button class="link" style="margin:0" data-slot="${m}">Pilih menu lain</button></div>` : ''}
-<div class="remind" style="margin-top:${m ? 6 : 18}px"><button role="switch" aria-checked="${S.remind}" aria-busy="${busy}" data-a="remind">${ic(I.bell, 30)}<span class="grow">${busy ? 'Menyalakan pengingat…' : S.remind ? 'Pengingat makan aktif' : 'Ingatkan saya makan'}</span><span class="sw"></span></button></div>
+${sweet(m)}
+<div class="remind" style="margin-top:${m ? 14 : 18}px"><button role="switch" aria-checked="${S.remind}" aria-busy="${busy}" data-a="remind">${ic(I.bell, 30)}<span class="grow">${busy ? 'Menyalakan pengingat…' : S.remind ? 'Pengingat makan aktif' : 'Ingatkan saya makan'}</span><span class="sw"></span></button></div>
 ${canInstall() ? `<div class="remind" style="margin-top:12px"><button data-a="install">${ic(I.phone, 30)}<span class="grow">Pasang di HP<br><span class="small mut">Bisa dibuka seperti aplikasi biasa</span></span><span class="mut">${ic(I.go, 22)}</span></button></div>` : ''}
 <section class="sec"><div class="row"><h2>Jadwal hari ini</h2><button class="link" data-a="times">Ubah jam</button></div><div class="slots">${SLOTS.map(
     (s) => {
@@ -64,10 +67,18 @@ ${canInstall() ? `<div class="remind" style="margin-top:12px"><button data-a="in
       return `<button class="${e ? 'ok' : ''}" data-slot="${s}"><i>${e ? ic(I.ok, 20) : ''}</i><span class="grow">${MEAL[s]}<br><span class="small mut">${e ? n || 'Menu tidak dicatat' : n || 'Pilih mau makan apa'}</span></span><time class="mut">${hm(e ? e.t : S.t[s])}</time><span class="go">${ic(I.go)}</span></button>`;
     },
   ).join('')}</div>
-<p class="small mut" style="padding-top:12px">Usahakan makan malam selesai 3 jam sebelum tidur.</p></section>
+<p class="small mut" style="padding-top:12px">Usahakan makan malam selesai 3 jam sebelum tidur.</p>
+<button class="plain" style="margin-top:18px" data-a="me">Sapaan dan pesan manis</button></section>
 <p class="foot">Catatanmu hanya tersimpan di HP ini. ${S.remind ? 'Pengingat butuh internet dan kadang bisa telat, jadi jangan dijadikan satu-satunya pengingat obat. ' : ''}Aplikasi ini tidak menggantikan saran dokter.</p>`;
 }
 
+/** Pesan manis untuk waktu makan ini. */
+function sweet(m) {
+  const msg = personal.message(dk(new Date()), m || 'malam');
+  return msg
+    ? `<figure class="sweet">${ic(I.heart, 24)}<blockquote>${esc(msg)}</blockquote>${S.me.from ? `<figcaption>${esc(S.me.from)}</figcaption>` : ''}</figure>`
+    : '';
+}
 function vList() {
   if (cat === 'favorit' && !S.fav.length) cat = 'semua';
   const l = shown().filter(
@@ -102,6 +113,29 @@ function vCook(r) {
 <div class="two"><button data-a="prev" ${step ? '' : 'style="visibility:hidden"'}>Kembali</button>${done ? `<button class="main" data-a="ate">Sudah makan</button>` : `<button class="main" data-a="next">${step === n - 1 ? 'Selesai' : 'Lanjut'}</button>`}</div></div>`;
 }
 
+/** Ringkasan 7 hari terakhir dibanding 7 hari sebelumnya. */
+function vWeek() {
+  const a = week(),
+    b = week(7);
+  if (!a.good && !a.bad) return '';
+  const diff = b.good + b.bad >= 4 ? a.bad - b.bad : null;
+  const note =
+    a.bad >= 3
+      ? 'Minggu ini cukup sering kambuh. Sebaiknya periksa ke dokter, dan tunjukkan catatan ini.'
+      : diff === null
+        ? a.bad
+          ? 'Istirahat cukup dan makan teratur, ya.'
+          : 'Belum ada kambuh. Pertahankan, ya!'
+        : diff < 0
+          ? `Lebih baik dari minggu sebelumnya, yang kambuh ${b.bad} hari.`
+          : diff > 0
+            ? `Minggu sebelumnya kambuh ${b.bad} hari. Coba lebih teratur makannya, ya.`
+            : a.bad
+              ? 'Sama seperti minggu sebelumnya.'
+              : 'Dua minggu tanpa kambuh. Hebat!';
+  return `<section class="pad" style="padding-bottom:0"><h2>${S.me.name ? `Minggu ${esc(S.me.name)}` : 'Ringkasan minggu ini'}</h2><p class="small mut">7 hari terakhir</p>
+<ul class="giz" style="margin-top:10px"><li>Hari baik<b>${a.good}</b></li><li>Hari kambuh<b>${a.bad}</b></li><li>Makan tercatat<b>${a.meals}</b></li></ul><p style="margin-top:10px">${note}</p></section>`;
+}
 function vLog() {
   const d = new Date(),
     off = (d.getDay() + 6) % 7,
@@ -126,6 +160,7 @@ function vLog() {
   const hit = q ? shown().filter((r) => r.c?.includes(q[0])).length : 0,
     nm = q && F[q[0]];
   return `<header class="head">${hasLog() ? `<h1>${g} hari baik,<br>${b} hari kambuh</h1><p style="margin-top:6px">Dalam 4 minggu terakhir</p>` : '<h1>Belum ada catatan</h1><p style="margin-top:6px">Tekan “Sudah makan” atau “Lambung sakit” di Hari Ini, nanti muncul di sini.</p>'}</header>
+${vWeek()}
 <section class="pad"><div class="cal">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<span>${DN[i]}</span>`).join('')}${days
     .map((x, i) => {
       const k = dk(x),
@@ -418,11 +453,17 @@ async function install() {
 }
 function remindCard(m) {
   const N = $('#notif');
-  N.innerHTML = `<div class="row">${ic(I.bell, 30)}<span class="grow"><b>Waktunya ${MEAL[m].toLowerCase()}</b></span></div><div class="two"><button data-nt="later" data-m="${m}">15 menit lagi</button><button class="main" data-nt="${m}">Sudah makan</button></div>`;
+  N.innerHTML = `<div class="row">${ic(I.bell, 30)}<span class="grow"><b>Waktunya ${MEAL[m].toLowerCase()}${S.me.name ? `, ${esc(S.me.name)}` : ''}</b></span></div><div class="two"><button data-nt="later" data-m="${m}">15 menit lagi</button><button class="main" data-nt="${m}">Sudah makan</button></div>`;
   N.hidden = false;
 }
 /** Tautan dari notifikasi: #sudah-siang-2026-01-31 atau #ingat-siang-2026-01-31 */
 function route(hash = location.hash.slice(1)) {
+  if (hash.startsWith('untuk-')) {
+    const v = personal.decode(hash);
+    history.replaceState(null, '', '#hari-ini'); // Supaya isi pesan tidak tertinggal di alamat.
+    render(1);
+    return v ? receive(v) : toast('Link pesannya tidak lengkap. Minta dikirim ulang, ya.');
+  }
   const [, kind, m, date] = hash.match(/^(sudah|ingat)-(\w+)-(\d{4}-\d\d-\d\d)$/) ?? [];
   if (!kind) {
     if (location.hash.slice(1) !== hash) location.hash = hash;
@@ -436,6 +477,102 @@ function route(hash = location.hash.slice(1)) {
   if (today().eat[m]) return toast(`${MEAL[m]} sudah tercatat`);
   if (kind === 'sudah') eat(m, plan()[m]);
   else remindCard(m);
+}
+
+/* ---------- sapaan dan pesan manis ---------- */
+const field = (id, label, value, hint = '') =>
+  `<label class="field">${label}<input id="${id}" maxlength="24" autocomplete="off" autocapitalize="words" value="${esc(value)}" placeholder="${hint}"></label>`;
+/** Nama panggilan untuk HP ini, menempel link, dan pintu ke pembuatan pesan. */
+function mySheet() {
+  const { name, from, msgs } = S.me;
+  sheet(`<h2 id="dlgt" tabindex="-1" autofocus>Sapaan dan pesan manis</h2>
+<form class="write">${field('me', 'Nama panggilanmu', name, 'Boleh dikosongkan')}<button class="main">Simpan</button></form>
+${msgs.length ? `<p class="mut">Ada ${msgs.length} pesan${from ? ` dari ${esc(from)}` : ''}. Muncul di Hari Ini dan di pengingat makan.</p><button class="plain" data-a="drop">Hapus pesannya</button>` : ''}
+<button class="plain" data-a="make">${ic(I.heart, 22)}Buat pesan untuk orang tersayang</button>
+<button class="plain" data-a="paste">Tempel link pesan yang saya terima</button>
+<button class="mut" data-a="close">Tutup</button>`);
+  D.querySelector('form').onsubmit = (ev) => {
+    ev.preventDefault();
+    personal.setMe({ ...S.me, name: $('#me').value });
+    toast('Tersimpan');
+    D.close();
+  };
+  D.onclick = (ev) => {
+    const a = ev.target.closest('button')?.dataset.a;
+    if (a === 'make') return makeSheet();
+    if (a === 'paste') return pasteSheet();
+    if (a === 'drop') {
+      const old = S.me;
+      personal.setMe({ name });
+      toast('Pesannya dihapus', () => personal.setMe(old));
+    }
+    if (a || ev.target === D) D.close();
+  };
+}
+function pasteSheet() {
+  sheet(`<h2 id="dlgt">Tempel link pesan</h2>
+<form class="write"><label class="field">Link yang kamu terima<input id="link" autocomplete="off" inputmode="url"></label><p id="bad" class="warn" role="alert" hidden>Itu bukan link pesan Stomatchealth. Salin lagi seluruh linknya.</p><button class="main">Buka pesannya</button></form>
+<button class="mut" data-a="close">Tidak jadi</button>`);
+  $('#link').focus();
+  D.querySelector('form').onsubmit = (ev) => {
+    ev.preventDefault();
+    const v = personal.decode($('#link').value);
+    if (v) receive(v);
+    else $('#bad').hidden = false;
+  };
+  D.onclick = (ev) => (ev.target === D || ev.target.closest('[data-a]')) && D.close();
+}
+/** Tidak langsung dipakai, karena siapa pun bisa membuat link seperti ini. */
+function receive(v) {
+  const outside = reminder.isIos && !reminder.isInstalled();
+  sheet(`<div><h2 id="dlgt">Ada pesan${v.from ? ` dari ${esc(v.from)}` : ''}${v.name ? ` untuk ${esc(v.name)}` : ''}</h2><p class="mut">${v.msgs.length ? 'Pesannya akan muncul di aplikasi dan di pengingat makan.' : 'Namamu akan muncul di sapaan.'}</p></div>
+${v.msgs.length ? `<figure class="sweet">${ic(I.heart, 24)}<blockquote>${esc(v.msgs[0])}</blockquote></figure>` : ''}
+${outside ? '<p>Kalau Stomatchealth sudah dipasang di Layar Utama, salin linknya, lalu buka aplikasinya: Sapaan dan pesan manis, Tempel link pesan.</p><button class="plain" data-a="copy">Salin link</button>' : ''}
+<button class="main" data-a="yes">Pakai di HP ini</button><button class="mut" data-a="close">Tidak, terima kasih</button>`);
+  D.onclick = async (ev) => {
+    const a = ev.target.closest('button')?.dataset.a;
+    if (a === 'copy') return copy(linkFor(v));
+    if (a === 'yes') {
+      personal.setMe(v);
+      toast('Pesannya sudah terpasang');
+      if (location.hash !== '#hari-ini') location.hash = 'hari-ini';
+    }
+    if (a || ev.target === D) D.close();
+  };
+}
+const linkFor = (v) => `${location.origin}/#untuk-${personal.encode(v)}`;
+async function copy(link) {
+  try {
+    await navigator.clipboard.writeText(link);
+    toast('Link disalin');
+    return true;
+  } catch {
+    prompt('Salin link ini:', link);
+  }
+}
+function makeSheet() {
+  sheet(`<div><h2 id="dlgt">Pesan untuk orang tersayang</h2><p class="mut">Kirim linknya ke dia. Pesannya muncul di aplikasinya dan di setiap pengingat makan.</p></div>
+<form class="write">${field('to', 'Nama panggilannya', '', 'Misalnya: Sayang')}${field('by', 'Dari siapa', S.me.name, 'Namamu')}
+<label class="field">Pesannya, satu baris satu pesan<textarea id="msgs" rows="8" maxlength="1500">${personal.DEFAULTS.join('\n')}</textarea></label>
+<button class="main">Bagikan link</button></form>
+<p class="small mut">Pesannya tersimpan di dalam link, bukan di server. Siapa pun yang punya linknya bisa membacanya.</p>
+<button class="mut" data-a="close">Tidak jadi</button>`);
+  D.querySelector('form').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const v = personal.tidy({ name: $('#to').value, from: $('#by').value, msgs: $('#msgs').value.split('\n') });
+    if (!v.name && !v.msgs.length) return $('#to').focus();
+    const url = linkFor(v);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Stomatchealth', text: 'Ada pesan untuk kamu di Stomatchealth', url });
+        return D.close();
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
+    }
+    if (await copy(url)) D.close();
+  };
+  D.onclick = (ev) => (ev.target === D || ev.target.closest('[data-a]')) && D.close();
 }
 
 /* ---------- mode masak ---------- */
@@ -564,6 +701,9 @@ $('#app').addEventListener('click', (ev) => {
       case 'remind':
         toggleRemind();
         break;
+      case 'me':
+        mySheet();
+        break;
       case 'install':
         install();
         break;
@@ -637,3 +777,4 @@ if (S.remind && window.Notification?.permission !== 'granted') {
   toast('Pengingat mati karena izin notifikasinya dicabut');
 }
 reminder.sync(0);
+personal.mirror();

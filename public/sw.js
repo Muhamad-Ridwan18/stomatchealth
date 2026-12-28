@@ -9,7 +9,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     (async () => {
-      for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+      for (const k of await caches.keys()) if (k.startsWith('stomatchealth-') && k !== CACHE) await caches.delete(k);
       await self.clients.claim();
     })(),
   );
@@ -21,6 +21,17 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(caches.match(key, { ignoreSearch: true }).then((r) => r || fetch(e.request)));
 });
 
+/** Nama dan pesan manis yang disimpan di HP ini (lihat js/personal.js). */
+async function personal({ slot, date }) {
+  try {
+    const r = await caches.match('/pribadi.json', { cacheName: 'pribadi' });
+    const { name, from, msgs } = await r.json();
+    const i = Date.parse(date) / 864e5 + Object.keys(MEAL).indexOf(slot);
+    return { name, from, msg: msgs[i % msgs.length] };
+  } catch {
+    return {};
+  }
+}
 self.addEventListener('push', (e) => {
   let d = {};
   try {
@@ -32,17 +43,19 @@ self.addEventListener('push', (e) => {
   const meal = MEAL[d.slot];
   e.waitUntil(
     meal
-      ? self.registration.showNotification(`Waktunya ${meal}`, {
-          ...base,
-          body: 'Ketuk untuk melihat menunya. Makan pelan-pelan, ya.',
-          tag: 'makan',
-          renotify: true,
-          data: { slot: d.slot, date: d.date },
-          actions: [
-            { action: 'sudah', title: 'Sudah makan' },
-            { action: 'nanti', title: '15 menit lagi' },
-          ],
-        })
+      ? personal(d).then(({ name, msg, from }) =>
+          self.registration.showNotification(`Waktunya ${meal}${name ? `, ${name}` : ''}`, {
+            ...base,
+            body: msg ? (from ? `${msg}\n${from}` : msg) : 'Ketuk untuk melihat menunya. Makan pelan-pelan, ya.',
+            tag: 'makan',
+            renotify: true,
+            data: { slot: d.slot, date: d.date },
+            actions: [
+              { action: 'sudah', title: 'Sudah makan' },
+              { action: 'nanti', title: '15 menit lagi' },
+            ],
+          }),
+        )
       : self.registration.showNotification('Pengingat makan aktif', {
           ...base,
           body: 'Notifikasi seperti ini akan muncul setiap jam makan.',

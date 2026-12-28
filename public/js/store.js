@@ -23,6 +23,7 @@ const empty = () => ({
   hide: [], // pemicu yang resepnya disembunyikan
   no: {}, // saran pemicu yang ditolak, dan pada hitungan ke berapa
   fav: [], // id resep favorit
+  me: { name: '', from: '', msgs: [] }, // sapaan dan pesan manis, lihat personal.js
   remind: false,
 });
 
@@ -114,4 +115,18 @@ export function suspects(log = S.log) {
     }
   }
   return [...all.values()].filter((x) => x.sick >= 2 && x.sick * 2 >= x.n).sort((a, b) => b.sick - a.sick || a.n - b.n);
+}
+
+/** Ringkasan 7 hari, dimulai dari `skip` hari yang lalu ke belakang. */
+export function week(skip = 0) {
+  const w = { good: 0, bad: 0, meals: 0 };
+  for (let i = skip; i < skip + 7; i++) {
+    const d = S.log[dk(ago(i))];
+    if (!d) continue;
+    const eaten = Object.keys(d.eat).length;
+    w.meals += eaten;
+    if (d.sick.length) w.bad++;
+    else if (eaten) w.good++;
+  }
+  return w;
 }
