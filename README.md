@@ -53,6 +53,8 @@ Angka gizi diambil dari [Data Komposisi Pangan Indonesia](https://www.panganku.o
 
 Memperbarui: `cd /opt/stomatchealth && sudo git pull && sudo npm ci --omit=dev && sudo systemctl restart stomatchealth`. Aplikasi di HP mengambil versi baru sendiri saat dibuka.
 
+Kalau VPS sudah memakai nginx, pakai `deploy/nginx.conf` sebagai pengganti Caddy. Portnya bisa diubah tanpa menyentuh repo lewat `sudo systemctl edit stomatchealth`.
+
 **Cadangkan `/var/lib/stomatchealth`.** Di dalamnya ada `vapid.json`, kunci pengirim notifikasi. Kalau hilang, pengingat setiap orang baru jalan lagi setelah mereka membuka aplikasinya.
 
 | Variabel | Bawaan | Kegunaan |
