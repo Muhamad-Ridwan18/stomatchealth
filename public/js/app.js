@@ -75,7 +75,7 @@ function vRecipe(r) {
   return `<header class="head" style="padding-bottom:0"><button class="back" data-a="back">${ic(I.back)}Kembali</button><h1 style="margin-top:4px">${r.n}</h1><p>${r.m} menit, untuk 1 orang${pl ? `. Pilihanmu untuk ${MEAL[pl].toLowerCase()}.` : ''}</p><div class="dish" style="margin-top:4px">${art(r, 1)}</div></header>
 <div class="pad"><p>${r.why}</p></div>
 <section style="padding:0 18px"><ul class="giz"><li>Kalori<b>${cal(t[0])}</b></li><li>Protein<b>${lvl(t[1], 1)}</b></li><li>Lemak<b>${lvl(t[2], 2)}</b></li><li>Serat<b>${lvl(t[4], 4)}</b></li><li>Vitamin A<b>${lvl(t[5], 5)}</b></li><li>Vitamin C<b>${lvl(t[6], 6)}</b></li></ul>
-<details id="gizi"><summary>Lihat angka lengkap</summary><ul class="kv">${t.map((v, i) => `<li>${NUT[i][0]}<b>${fmt(v, i)}</b></li>`).join('')}</ul><p class="small mut" style="padding-bottom:12px">Perkiraan untuk 1 porsi, dihitung dari bahan mentah. Vitamin C berkurang saat dimasak.</p></details></section>
+<details id="gizi"><summary>Lihat angka lengkap</summary><ul class="kv">${t.map((v, i) => `<li>${NUT[i][0]}<b>${fmt(v, i)}</b></li>`).join('')}</ul><p class="small mut" style="padding-bottom:12px">Perkiraan untuk 1 porsi, dihitung dari bahan mentah dengan Data Komposisi Pangan Indonesia (panganku.org). Vitamin C berkurang saat dimasak.</p></details></section>
 <section class="pad"><h2>Bahan</h2><ul class="kv" style="margin-top:6px">${r.b.map((b) => `<li>${b[2]}<b>${b[3]}</b></li>`).join('')}</ul></section>
 <section class="pad" style="padding-top:4px"><h2>Cara membuat</h2><ol class="how">${r.s.map((x) => `<li><span>${x[0]}${x[1] ? `<br><span class="small mut">Sekitar ${x[1]} menit</span>` : ''}</span></li>`).join('')}</ol></section>`;
 }

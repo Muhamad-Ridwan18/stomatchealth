@@ -1,24 +1,26 @@
-// Perkiraan per 100 g bahan mentah: kkal, protein g, lemak g, karbo g, serat g, vit A µg, vit C mg, kalsium mg, besi mg
+// Per 100 g bahan mentah: kkal, protein g, lemak g, karbo g, serat g, vit A µg (RAE), vit C mg, kalsium mg, besi mg
+// Sumber: Data Komposisi Pangan Indonesia, https://www.panganku.org, diambil 28 Desember 2026. Kode pangan ada di tiap baris.
+// Situsnya membulatkan ke bawah, jadi nilai di bawah 1 tertulis 0.
 export const N = {
-  beras: [360, 6.6, 0.6, 79, 1, 0, 0, 9, 0.8],
-  ayam: [120, 22.5, 2.6, 0, 0, 9, 0, 5, 0.4],
-  wortel: [41, 0.9, 0.2, 9.6, 2.8, 835, 5.9, 33, 0.3],
-  labusiam: [19, 0.8, 0.1, 4.5, 1.7, 0, 7.7, 17, 0.3],
-  kentang: [77, 2, 0.1, 17, 2.1, 0, 19.7, 12, 0.8],
-  tahu: [76, 8, 4.8, 1.9, 0.3, 0, 0, 120, 1.6],
-  tempe: [192, 20.3, 10.8, 7.6, 1.4, 0, 0, 111, 2.7],
-  telur: [143, 12.6, 9.5, 0.7, 0, 160, 0, 56, 1.8],
-  bayam: [23, 2.9, 0.4, 3.6, 2.2, 469, 28, 99, 2.7],
-  oat: [379, 13.2, 6.5, 67.7, 10.1, 0, 0, 52, 4.3],
-  susu: [42, 3.4, 1, 5, 0, 58, 0, 125, 0],
-  pisang: [89, 1.1, 0.3, 22.8, 2.6, 3, 8.7, 5, 0.3],
-  pepaya: [43, 0.5, 0.3, 10.8, 1.7, 47, 61, 20, 0.3],
-  nila: [96, 20, 1.7, 0, 0, 0, 0, 10, 0.6],
-  labu: [26, 1, 0.1, 6.5, 0.5, 426, 9, 21, 0.8],
-  ubi: [86, 1.6, 0.1, 20, 3, 709, 2.4, 30, 0.6],
-  roti: [247, 13, 3.4, 41, 7, 0, 0, 107, 2.5],
-  madu: [304, 0.3, 0, 82, 0, 0, 0, 6, 0.4],
-  bihun: [364, 6, 0.6, 80, 1.6, 0, 0, 18, 0.7],
+  beras: [359, 8, 0, 80, 1, 0, 0, 4, 0], // AR0001 Beras giling, mentah; serat di sumber 6 g, terlalu tinggi untuk beras putih, dipakai perkiraan 1 g
+  ayam: [153, 19, 8, 0, 0, 18, 3, 6, 0], // FR0043 Ayam, daging, bagian dada, segar
+  wortel: [41, 1, 0, 7, 3, 757, 18, 45, 1], // DR0166 Wortel, segar
+  labusiam: [30, 0, 0, 6, 6, 2, 18, 14, 0], // DR0123 Labu siam, segar
+  kentang: [67, 2, 0, 12, 2, 0, 23, 12, 0], // BR0013 Kentang, segar
+  tahu: [89, 10, 4, 0, 0, 0, 0, 223, 3], // CP0061 Tahu, mentah
+  tempe: [201, 20, 8, 13, 1, 0, 0, 52, 4], // CP0077 Tempe kedelai murni, mentah
+  telur: [154, 12, 10, 0, 0, 328, 0, 86, 3], // HR0002 Telur ayam ras, segar
+  bayam: [18, 0, 0, 2, 0, 253, 41, 166, 3], // DR0008 Bayam, segar
+  oat: [398, 11, 9, 67, 13, 0, 0, 44, 3], // AP0350 Sereal (quakers oat/oatmeal/oat milk mix berries/havermout/ dll)
+  susu: [48.5, 3, 1.5, 4.5, 0, 17.5, 1, 133, 0.5], // rendah lemak: rata-rata JR0006 Susu sapi, segar dan JP0010 Susu skim, segar
+  pisang: [108, 1, 0, 24, 5, 5, 9, 20, 0], // ER0074 Pisang ambon, segar
+  pepaya: [51, 0, 0, 12, 2, 48, 78, 23, 1], // ER0073 Pepaya, segar
+  nila: [87, 19, 1, 0, 0, 2, 0, 51, 0], // GR0164 Ikan nila/kamboja/nila merah, segar
+  labu: [32, 1, 0, 6, 0, 245, 52, 45, 1], // DR0124 Labu waluh/labu kuning/labu parang/sambiki, segar
+  ubi: [151, 1, 0, 35, 4, 3, 11, 29, 0], // BR0030 Ubi jalar merah, segar
+  roti: [310, 8, 7, 51, 7, 71, 1, 42, 1], // AP0346 Roti, gandum (wholemeal); serat di sumber kosong, dipakai perkiraan 7 g
+  madu: [294, 0, 0, 79, 0, 0, 4, 5, 0], // MP0010 Madu
+  bihun: [348, 4, 0, 82, 1, 0, 0, 6, 1], // AP0006 Bihun, mentah
   nol: [0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
 export const NUT = [
