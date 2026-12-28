@@ -1,0 +1,4 @@
+# Ganti dengan domain atau subdomain kamu. Sertifikat HTTPS dibuat otomatis oleh Caddy.
+stomatchealth.example.com {
+	reverse_proxy 127.0.0.1:3000
+}

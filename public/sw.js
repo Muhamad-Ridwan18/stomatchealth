@@ -1,0 +1,84 @@
+// VERSION dan FILES ditambahkan oleh server (lihat server/static.js).
+const CACHE = `stomatchealth-${VERSION}`;
+const MEAL = { sarapan: 'sarapan', camilan: 'camilan', siang: 'makan siang', malam: 'makan malam' };
+
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    (async () => {
+      for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+      await self.clients.claim();
+    })(),
+  );
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  const key = e.request.mode === 'navigate' ? '/' : e.request;
+  e.respondWith(caches.match(key, { ignoreSearch: true }).then((r) => r || fetch(e.request)));
+});
+
+self.addEventListener('push', (e) => {
+  let d = {};
+  try {
+    d = e.data.json();
+  } catch {
+    // iPhone mewajibkan setiap kiriman menampilkan notifikasi, jadi tetap lanjut.
+  }
+  const base = { icon: '/icons/icon-192.png', badge: '/icons/badge-96.png', lang: 'id' };
+  const meal = MEAL[d.slot];
+  e.waitUntil(
+    meal
+      ? self.registration.showNotification(`Waktunya ${meal}`, {
+          ...base,
+          body: 'Ketuk untuk melihat menunya. Makan pelan-pelan, ya.',
+          tag: 'makan',
+          renotify: true,
+          data: { slot: d.slot, date: d.date },
+          actions: [
+            { action: 'sudah', title: 'Sudah makan' },
+            { action: 'nanti', title: '15 menit lagi' },
+          ],
+        })
+      : self.registration.showNotification('Pengingat makan aktif', {
+          ...base,
+          body: 'Notifikasi seperti ini akan muncul setiap jam makan.',
+          tag: 'info',
+        }),
+  );
+});
+
+async function open(hash) {
+  const [c] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (!c) return self.clients.openWindow('/#' + hash);
+  c.postMessage({ hash });
+  return c.focus();
+}
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const { slot, date } = e.notification.data ?? {};
+  if (!slot) return e.waitUntil(open('hari-ini'));
+  if (e.action !== 'nanti') return e.waitUntil(open(`${e.action === 'sudah' ? 'sudah' : 'ingat'}-${slot}-${date}`));
+  e.waitUntil(
+    (async () => {
+      const sub = await self.registration.pushManager.getSubscription();
+      const r = await post('/api/reminder/snooze', { endpoint: sub?.endpoint, slot, date }).catch(() => null);
+      if (!r?.ok) await open(`ingat-${slot}-${date}`);
+    })(),
+  );
+});
+self.addEventListener('pushsubscriptionchange', (e) => {
+  e.waitUntil(
+    (async () => {
+      const old = e.oldSubscription;
+      if (!old) return; // Aplikasi memperbaikinya sendiri saat dibuka lagi.
+      const sub = e.newSubscription ?? (await self.registration.pushManager.subscribe(old.options));
+      await post('/api/reminder/move', { oldEndpoint: old.endpoint, subscription: sub.toJSON() });
+    })(),
+  );
+});
+const post = (path, body) =>
+  fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

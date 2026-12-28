@@ -1,0 +1,14 @@
+{
+  "name": "stomatchealth",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Resep ramah lambung, pengingat makan, dan catatan kambuh untuk penderita GERD",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --watch --disable-warning=ExperimentalWarning server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  },
+  "dependencies": { "web-push": "^4.0.0" }
+}

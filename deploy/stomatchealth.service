@@ -1,0 +1,24 @@
+[Unit]
+Description=Stomatchealth
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/stomatchealth
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.js
+# Ganti dengan alamat aslinya. Wajib https://, kalau tidak Apple menolak notifikasinya.
+Environment=PUBLIC_URL=https://stomatchealth.example.com
+Environment=PORT=3000
+Environment=DATA_DIR=/var/lib/stomatchealth
+DynamicUser=yes
+StateDirectory=stomatchealth
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
