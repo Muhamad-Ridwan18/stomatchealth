@@ -26,6 +26,8 @@ Notifikasi bisa dicoba di `localhost` lewat Chrome. Di HP, alamatnya harus HTTPS
 | `server/` | Server: menyajikan `public/` dan mengirim notifikasi |
 | `deploy/` | Contoh konfigurasi untuk VPS |
 
+Angka gizi diambil dari [Data Komposisi Pangan Indonesia](https://www.panganku.org), dengan kode pangan di tiap baris `N`. Pengecualiannya ditulis di sana.
+
 ## Data dan privasi
 
 - Catatan makan, menu, dan catatan sakit hanya ada di HP pengguna. Kalau data browser atau aplikasinya dihapus, catatannya ikut hilang.
