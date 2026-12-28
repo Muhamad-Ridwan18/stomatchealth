@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { art } from '../public/js/art.js';
-import { F, N, NUT, R, SLOTS, nut } from '../public/js/data.js';
+import { art, piece } from '../public/js/art.js';
+import { BAHAN, F, N, NUT, R, SLOTS, nut, uses } from '../public/js/data.js';
 
 test('setiap resep lengkap', () => {
   assert.equal(new Set(R.map((r) => r.id)).size, R.length);
@@ -23,4 +23,17 @@ test('waktu masak tidak lebih singkat dari jumlah penghitung waktunya', () => {
 });
 test('setiap resep punya gambar', () => {
   for (const r of R) assert.match(art(r), /^<svg/, r.id);
+});
+test('setiap bahan di saringan punya resep dan gambar, dan setiap resep bisa ditemukan', () => {
+  for (const k of Object.keys(BAHAN)) {
+    assert.ok(R.some((r) => uses(r, [k])), k);
+    assert.match(piece(k), /^<svg/);
+    for (const x of BAHAN[k][1]) assert.ok(N[x], x);
+  }
+  for (const r of R) assert.ok(r.id === 'kacang-hijau' || Object.keys(BAHAN).some((k) => uses(r, [k])), r.id);
+});
+test('memilih beberapa bahan berarti resepnya memakai semuanya', () => {
+  const l = R.filter((r) => uses(r, ['ayam', 'wortel', 'nasi']));
+  assert.ok(l.length > 1);
+  for (const r of l) for (const k of ['ayam', 'wortel']) assert.ok(r.b.some((b) => b[0] === k), r.id);
 });

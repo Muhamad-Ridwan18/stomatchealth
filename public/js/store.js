@@ -62,15 +62,22 @@ export const hasLog = () => Object.values(S.log).some((d) => d.sick.length || Ob
 export const nextMeal = () => SLOTS.find((m) => !today().eat[m] && S.t[m] + 120 >= now());
 /** Jadwal yang dicatat tombol "Sudah makan". */
 export const markable = () => nextMeal() || [...SLOTS].reverse().find((m) => !today().eat[m]);
-/** Saran menu yang berganti tiap hari, dan tidak mengulang yang dimakan 3 hari terakhir. */
-export function pick(m) {
-  const l = R.filter((r) => r.w.includes(m) && shown().includes(r)),
+/** Menu untuk satu waktu makan. Urutannya berganti tiap hari, dan yang dimakan 3 hari terakhir ada di belakang. */
+function rotated(m) {
+  const day = Math.floor(ago(0).getTime() / 864e5) * 7 + SLOTS.indexOf(m) * 5,
     recent = new Set([0, 1, 2, 3].flatMap((n) => Object.values(S.log[dk(ago(n))]?.eat ?? {}).map((e) => e.menu))),
-    fresh = l.filter((r) => !recent.has(r.id)),
-    from = fresh.length ? fresh : l,
-    day = Math.floor(ago(0).getTime() / 864e5);
-  return from[(day * 7 + SLOTS.indexOf(m) * 5) % from.length];
+    l = R.filter((r) => r.w.includes(m) && shown().includes(r)),
+    fresh = l.filter((r) => !recent.has(r.id));
+  return [...fresh.map((_, i) => fresh[(i + day) % fresh.length]), ...l.filter((r) => recent.has(r.id))];
 }
+/** Daftar pilihan menu, favorit paling atas. */
+export function suggest(m) {
+  const l = rotated(m),
+    fav = (r) => S.fav.includes(r.id);
+  return [...l.filter(fav), ...l.filter((r) => !fav(r))];
+}
+/** Satu saran untuk Hari Ini. */
+export const pick = (m) => rotated(m)[0];
 export function counts() {
   const c = {};
   Object.values(S.log).forEach((d) => d.sick.forEach((s) => s.f.forEach((f) => (c[f] = (c[f] || 0) + 1))));

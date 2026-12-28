@@ -1,5 +1,5 @@
-import { DN, F, MEAL, MN, NUT, QUICK, R, SLOTS, cal, lvl, nut } from './data.js';
-import { FI, I, art, ic } from './art.js';
+import { BAHAN, DN, F, MEAL, MN, NUT, QUICK, R, SLOTS, cal, lvl, nut, uses } from './data.js';
+import { FI, I, art, ic, piece } from './art.js';
 import {
   S,
   ago,
@@ -19,6 +19,7 @@ import {
   reload,
   save,
   shown,
+  suggest,
   suspects,
   today,
   week,
@@ -33,6 +34,7 @@ const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const recipeAt = (h) => byId(h.match(/^(?:resep|masak)-(.+)$/)?.[1]);
 const eaten = (e) => (e.food ? esc(e.food) : byId(e.menu)?.n);
 let cat = 'semua', // saringan di Resep
+  picks = [], // bahan yang dipilih di Resep
   sel = null, // tanggal yang dibuka di Catatan
   step = 0, // langkah di mode masak
   tick = null, // penghitung waktu masak
@@ -79,16 +81,53 @@ function sweet(m) {
     ? `<figure class="sweet">${ic(I.heart, 24)}<blockquote>${esc(msg)}</blockquote>${S.me.from ? `<figcaption>${esc(S.me.from)}</figcaption>` : ''}</figure>`
     : '';
 }
+const inCat = (r) =>
+  cat === 'semua' || r.w.includes(cat) || (cat === 'cepat' && r.m <= QUICK) || (cat === 'favorit' && S.fav.includes(r.id));
+const found = () => shown().filter((r) => inCat(r) && uses(r, picks));
 function vList() {
   if (cat === 'favorit' && !S.fav.length) cat = 'semua';
-  const l = shown().filter(
-    (r) =>
-      cat === 'semua' || r.w.includes(cat) || (cat === 'cepat' && r.m <= QUICK) || (cat === 'favorit' && S.fav.includes(r.id)),
-  );
+  const l = found();
   return `<header class="head"><h1>Resep ramah lambung</h1><p style="margin-top:6px">Semua tanpa cabai, santan, gorengan, tomat, dan jeruk.</p></header>
 <div class="chips" role="group" aria-label="Saring resep">${[['semua', 'Semua'], ...(S.fav.length ? [['favorit', 'Favorit']] : []), ['cepat', 'Cepat'], ...Object.entries(MEAL)].map(([k, n]) => `<button aria-pressed="${cat === k}" data-cat="${k}">${n}</button>`).join('')}</div>
+<div class="by"><button data-a="bahan" aria-pressed="${picks.length > 0}">${ic(I.bowl, 24)}Pilih bahan</button>${picks.map((k) => `<button class="on" data-unpick="${k}" aria-label="Hapus ${BAHAN[k][0]}">${piece(k)}${BAHAN[k][0]}${ic(I.x, 18)}</button>`).join('')}</div>
+${picks.length || cat !== 'semua' ? `<p class="count mut" role="status">${l.length ? `${l.length} resep` : 'Belum ada resep yang cocok. Coba kurangi pilihannya.'}</p>` : ''}
 ${l.map((r) => `<button class="card" data-go="resep-${r.id}">${art(r)}${S.fav.includes(r.id) ? `<span class="love">${ic(I.heart)}</span>` : ''}<span class="info"><b>${r.n}</b><span class="mut">${r.m} menit, protein ${lvl(nut(r)[1], 1)}</span></span></button>`).join('')}
 ${S.hide.length ? `<p class="foot" style="padding-top:0">Resep yang mengandung ${S.hide.map((h) => F[h].toLowerCase()).join(' dan ')} sedang disembunyikan. Bisa diubah di Catatan.</p>` : ''}`;
+}
+
+/** Pilih bahan dengan mengetuk gambar. Bahan yang tidak punya resep bersama pilihan tadi diredupkan. */
+function ingredients() {
+  const pool = () => shown().filter(inCat);
+  const draw = () => {
+    const y = D.open ? D.scrollTop : 0,
+      n = found().length;
+    sheet(`<div><h2 id="dlgt" tabindex="-1" autofocus>Mau masak pakai apa?</h2><p class="mut">Ketuk bahan yang kamu punya. Boleh lebih dari satu.</p></div>
+<div class="foods parts">${Object.entries(BAHAN)
+      .map(([k, [name]]) => {
+        const on = picks.includes(k),
+          dead = !on && !pool().some((r) => uses(r, [...picks, k]));
+        return `<button data-k="${k}" aria-pressed="${on}" ${dead ? 'disabled' : ''}>${piece(k)}${name}</button>`;
+      })
+      .join('')}</div>
+<div class="done"><button class="main" data-a="close">${picks.length ? `Lihat ${n} resep` : 'Tutup'}</button>${picks.length ? '<button class="mut" data-a="clear">Hapus pilihan</button>' : ''}</div>`);
+    D.scrollTop = y;
+  };
+  draw();
+  D.onclick = (ev) => {
+    const b = ev.target.closest('button'),
+      k = b?.dataset.k;
+    if (k) {
+      picks = picks.includes(k) ? picks.filter((x) => x !== k) : [...picks, k];
+      draw();
+      D.querySelector(`[data-k=${k}]`).focus({ preventScroll: true });
+    } else if (b?.dataset.a === 'clear') {
+      picks = [];
+      draw();
+    } else if (b || ev.target === D) {
+      $('#main').scrollTop = 0;
+      D.close();
+    }
+  };
 }
 
 const fmt = (v, i) => (v < 10 && i ? v.toFixed(1).replace('.', ',') : Math.round(v).toLocaleString('id')) + ' ' + NUT[i][1];
@@ -286,20 +325,23 @@ function sick() {
     }
   };
 }
-function choose(m, just) {
+const FEW = 8;
+function choose(m, just, all) {
   const e = today(),
     done = e.eat[m],
     now_ = done ? done.menu : plan()[m],
-    nm = MEAL[m].toLowerCase();
+    nm = MEAL[m].toLowerCase(),
+    menus = suggest(m),
+    list = all ? menus : [...new Set([...menus.filter((r) => r.id === now_), ...menus])].slice(0, FEW);
   sheet(`<div><h2 id="dlgt">${just ? `${MEAL[m]} tercatat. Tadi makan apa?` : done ? `${MEAL[m]} sudah tercatat` : `Mau ${m === 'siang' || m === 'malam' ? nm : nm === 'camilan' ? 'ngemil' : nm} apa?`}</h2><p class="mut">${just ? 'Boleh dilewati.' : done ? 'Ketuk menu kalau mau menggantinya.' : 'Ketuk satu menu untuk melihat cara membuatnya.'}</p></div>
 <button class="plain" data-a="other">${ic(I.pen, 22)}${done ? 'Tulis makanan lain' : 'Sudah makan yang lain? Tulis di sini'}</button>
-<div class="menu">${shown()
-    .filter((r) => r.w.includes(m))
+<div class="menu">${list
     .map(
       (r) =>
         `<button aria-pressed="${r.id === now_}" data-pick="${r.id}">${art(r)}<span class="grow"><b>${r.n}</b><br><span class="small mut">${r.m} menit${S.fav.includes(r.id) ? ', favorit' : ''}</span></span>${done ? '' : `<span class="go">${ic(I.go)}</span>`}</button>`,
     )
     .join('')}</div>
+${list.length < menus.length ? `<button class="plain" data-a="all">Lihat semua ${menus.length} menu</button>` : ''}
 ${done ? `<button class="main" data-a="close">${just ? 'Lewati' : 'Tutup'}</button><button class="mut" data-a="undo">${just ? 'Salah tekan, batalkan' : 'Batalkan catatan ini'}</button>` : ''}`);
   D.onclick = (ev) => {
     const b = ev.target.closest('button');
@@ -317,6 +359,12 @@ ${done ? `<button class="main" data-a="close">${just ? 'Lewati' : 'Tutup'}</butt
       location.hash = 'resep-' + id;
     } else if (a === 'undo') delete e.eat[m];
     else if (a === 'other') return writeFood(m);
+    else if (a === 'all') {
+      const y = D.scrollTop;
+      choose(m, just, true);
+      D.scrollTop = y;
+      return;
+    }
     D.close();
   };
 }
@@ -644,6 +692,9 @@ $('#app').addEventListener('click', (ev) => {
     const x = $('.chips').scrollLeft;
     render(1);
     $('.chips').scrollLeft = x;
+  } else if (d.unpick) {
+    picks = picks.filter((k) => k !== d.unpick);
+    render();
   } else if (d.slot) choose(d.slot);
   else if (d.day) {
     sel = d.day;
@@ -700,6 +751,9 @@ $('#app').addEventListener('click', (ev) => {
         break;
       case 'remind':
         toggleRemind();
+        break;
+      case 'bahan':
+        ingredients();
         break;
       case 'me':
         mySheet();

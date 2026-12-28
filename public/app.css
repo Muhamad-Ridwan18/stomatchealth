@@ -923,3 +923,54 @@ nav,
 h2:focus {
   outline: 0;
 }
+
+/* Daftar resep panjang: gambar di luar layar tidak perlu digambar dulu */
+.chips ~ .card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 270px;
+}
+
+/* Saringan bahan */
+.by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 18px 14px;
+}
+.by button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 24px;
+  border: 2px solid var(--leaf);
+  color: var(--leaft);
+}
+.by .on {
+  background: var(--soft);
+  color: var(--ink);
+  padding-left: 8px;
+}
+.by .on > svg:first-child {
+  width: 30px;
+  height: 30px;
+}
+.count {
+  padding: 0 18px 12px;
+  font-weight: 700;
+}
+.parts [aria-pressed='true'] {
+  border-color: var(--leaf);
+  background: var(--good);
+}
+.parts button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.done {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 4px;
+  background: var(--bg);
+  padding-top: 10px;
+}
