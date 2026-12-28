@@ -167,6 +167,7 @@ export function art(r, hero) {
 export const ic = (p, s = 26) =>
   `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 export const I = {
+  pen: '<path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/>',
   phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 6v8M9 11l3 3 3-3"/>',
   share: '<path d="M12 15V3M8 6l4-4 4 4M7 10H5v11h14V10h-2"/>',
   plus: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',

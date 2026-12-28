@@ -802,3 +802,46 @@ nav,
 [aria-busy='true'] {
   opacity: 0.6;
 }
+
+/* Makanan yang ditulis sendiri */
+.sheet > .plain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.past {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.past button {
+  background: var(--soft);
+  border-radius: 24px;
+  overflow-wrap: anywhere;
+}
+.write {
+  display: grid;
+  gap: 12px;
+}
+.write input {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 2px solid var(--mut);
+  border-radius: 16px;
+  min-height: 60px;
+  padding: 8px 16px;
+  width: 100%;
+}
+.write input:focus {
+  outline: 3px solid var(--leaf);
+  outline-offset: 1px;
+}
+.write input::placeholder {
+  color: var(--mut);
+  opacity: 1;
+}
+.kv span {
+  overflow-wrap: anywhere;
+}

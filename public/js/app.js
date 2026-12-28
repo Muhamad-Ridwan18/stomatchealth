@@ -6,22 +6,28 @@ import {
   byId,
   counts,
   dk,
+  foodName,
   hasLog,
   hm,
   markable,
   nextMeal,
   now,
   p2,
+  pastFoods,
   pick,
   plan,
   reload,
   save,
   shown,
+  suspects,
   today,
 } from './store.js';
 import * as reminder from './reminder.js';
 
 const $ = (s) => document.querySelector(s);
+const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** Nama yang dimakan, siap ditaruh di HTML. Kosong kalau tidak dicatat. */
+const eaten = (e) => (e.food ? esc(e.food) : byId(e.menu)?.n);
 let cat = 'semua', // saringan di Resep
   sel = null, // tanggal yang dibuka di Catatan
   step = 0, // langkah di mode masak
@@ -51,7 +57,7 @@ ${canInstall() ? `<div class="remind" style="margin-top:12px"><button data-a="in
 <section class="sec"><div class="row"><h2>Jadwal hari ini</h2><button class="link" data-a="times">Ubah jam</button></div><div class="slots">${SLOTS.map(
     (s) => {
       const e = today().eat[s],
-        n = byId(e ? e.menu : plan()[s])?.n;
+        n = e ? eaten(e) : byId(plan()[s])?.n;
       return `<button class="${e ? 'ok' : ''}" data-slot="${s}"><i>${e ? ic(I.ok, 20) : ''}</i><span class="grow">${MEAL[s]}<br><span class="small mut">${e ? n || 'Menu tidak dicatat' : n || 'Pilih mau makan apa'}</span></span><time class="mut">${hm(e ? e.t : S.t[s])}</time><span class="go">${ic(I.go)}</span></button>`;
     },
   ).join('')}</div>
@@ -105,7 +111,8 @@ function vLog() {
     const x = st(dk(ago(i)));
     x === 'bad' ? b++ : x === 'good' && g++;
   }
-  const c = counts(),
+  const sus = suspects().filter(eaten).slice(0, 5),
+    c = counts(),
     q = c.find(([f, n]) => n >= 3 && !S.hide.includes(f) && !(S.no[f] >= n)),
     e = S.log[sel],
     sd = new Date(sel + 'T12:00');
@@ -125,13 +132,14 @@ function vLog() {
       ? `<ul class="kv">${SLOTS.filter((m) => e.eat[m])
           .map(
             (m) =>
-              `<li><span>${MEAL[m]}<br><span class="small mut">${byId(e.eat[m].menu)?.n || 'Menu tidak dicatat'}</span></span><b>${hm(e.eat[m].t)}</b></li>`,
+              `<li><span>${MEAL[m]}<br><span class="small mut">${eaten(e.eat[m]) || 'Menu tidak dicatat'}</span></span><b>${hm(e.eat[m].t)}</b></li>`,
           )
           .join('')}</ul>`
       : '<p class="mut">Belum ada catatan makan</p>'
   }</div></section>
 ${q ? `<div class="ask"><h2>${nm} sering muncul sebelum kambuh</h2><p style="margin-top:6px">${hit ? `Sembunyikan ${hit} resep yang ada ${nm.toLowerCase()}nya?` : 'Tandai sebagai pemicu kamu? Resep di sini memang sudah tanpa itu.'} Ini baru dugaan, belum tentu penyebabnya.</p><div class="two"><button data-no="${q[0]}" data-n="${q[1]}">Tidak</button><button class="main" data-yes="${q[0]}">Ya</button></div></div>` : ''}
 ${c.length ? `<section class="sec"><h2>Yang dicatat saat kambuh</h2><ul class="sus" style="margin-top:6px">${c.map(([f, n]) => `<li><div class="row"><span class="grow">${F[f]}</span><b>${n} kali</b></div><div class="t"><i style="width:${(n / c[0][1]) * 100}%"></i></div></li>`).join('')}</ul></section>` : ''}
+${sus.length ? `<section class="sec"><h2>Sering dimakan sebelum kambuh</h2><ul class="kv" style="margin-top:6px">${sus.map((x) => `<li><span>${eaten(x)}</span><b>${x.sick} dari ${x.n} kali</b></li>`).join('')}</ul><p class="small mut" style="padding-top:6px">Dihitung kalau lambung sakit dalam 4 jam setelah makan. Ini baru dugaan, belum tentu penyebabnya.</p></section>` : ''}
 ${S.hide.length ? `<section class="sec"><h2>Pemicu saya</h2>${S.hide.map((f) => `<div class="row"><span class="grow">${F[f]}</span><button class="link" data-un="${f}">Batalkan</button></div>`).join('')}</section>` : ''}
 <div class="foot"><p>Catatan ini hanya ada di HP ini dan tidak dikirim ke mana pun.</p>${hasLog() ? '<button class="plain" style="margin-top:10px;color:var(--ink);font-size:17px" data-a="reset">Hapus semua catatan</button>' : ''}</div>`;
 }
@@ -241,6 +249,7 @@ function choose(m, just) {
     now_ = done ? done.menu : plan()[m],
     nm = MEAL[m].toLowerCase();
   sheet(`<div><h2 id="dlgt">${just ? `${MEAL[m]} tercatat. Tadi makan apa?` : done ? `${MEAL[m]} sudah tercatat` : `Mau ${m === 'siang' || m === 'malam' ? nm : nm === 'camilan' ? 'ngemil' : nm} apa?`}</h2><p class="mut">${just ? 'Boleh dilewati.' : done ? 'Ketuk menu kalau mau menggantinya.' : 'Ketuk satu menu untuk melihat cara membuatnya.'}</p></div>
+<button class="plain" data-a="other">${ic(I.pen, 22)}${done ? 'Tulis makanan lain' : 'Sudah makan yang lain? Tulis di sini'}</button>
 <div class="menu">${shown()
     .filter((r) => r.w.includes(m))
     .map(
@@ -248,7 +257,7 @@ function choose(m, just) {
         `<button aria-pressed="${r.id === now_}" data-pick="${r.id}">${art(r)}<span class="grow"><b>${r.n}</b><br><span class="small mut">${r.m} menit</span></span>${done ? '' : `<span class="go">${ic(I.go)}</span>`}</button>`,
     )
     .join('')}</div>
-${done ? `<button class="main" data-a="close">${just ? 'Lewati' : 'Tutup'}</button><button class="mut" data-a="undo">${just ? 'Salah tekan, batalkan' : 'Batalkan catatan ini'}</button>` : '<button class="plain" data-a="other">Sudah makan yang lain</button>'}`);
+${done ? `<button class="main" data-a="close">${just ? 'Lewati' : 'Tutup'}</button><button class="mut" data-a="undo">${just ? 'Salah tekan, batalkan' : 'Batalkan catatan ini'}</button>` : ''}`);
   D.onclick = (ev) => {
     const b = ev.target.closest('button');
     if (ev.target === D) return D.close();
@@ -257,17 +266,46 @@ ${done ? `<button class="main" data-a="close">${just ? 'Lewati' : 'Tutup'}</butt
       a = b.dataset.a;
     if (id && done) {
       done.menu = id;
+      delete done.food;
       toast(`${MEAL[m]}: ${byId(id).n}`);
     } else if (id) {
       plan()[m] = id;
       save();
       location.hash = 'resep-' + id;
     } else if (a === 'undo') delete e.eat[m];
-    else if (a === 'other') {
-      D.close();
-      return eat(m);
-    }
+    else if (a === 'other') return writeFood(m);
     D.close();
+  };
+}
+/** Makanan di luar menu. Menulis hanya sekali, setelah itu tinggal diketuk. */
+function writeFood(m) {
+  const e = today(),
+    done = e.eat[m],
+    past = pastFoods();
+  sheet(`<div><h2 id="dlgt">Makan apa tadi?</h2><p class="mut">Untuk ${MEAL[m].toLowerCase()}.</p></div>
+${past.length ? `<div class="past">${past.map((f) => `<button data-food="${esc(f)}">${esc(f)}</button>`).join('')}</div>` : ''}
+<form class="write"><input aria-labelledby="dlgt" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="${past.length ? 'Atau tulis yang baru' : 'Misalnya: nasi uduk'}" value="${esc(done?.food ?? '')}"><button class="main">Simpan</button></form>
+<button class="mut" type="button" data-a="close">Tidak jadi</button>`);
+  const input = D.querySelector('input');
+  if (!past.length) input.focus();
+  const put = (text) => {
+    const food = foodName(text);
+    if (!food) return input.focus();
+    if (done) {
+      done.food = food;
+      delete done.menu;
+    } else e.eat[m] = { t: now(), food };
+    toast(`${MEAL[m]}: ${esc(food)}`, done ? null : () => delete e.eat[m]);
+    D.close();
+  };
+  D.querySelector('form').onsubmit = (ev) => {
+    ev.preventDefault();
+    put(input.value);
+  };
+  D.onclick = (ev) => {
+    const b = ev.target.closest('button');
+    if (b?.dataset.food) put(b.dataset.food);
+    else if (ev.target === D || b?.dataset.a) D.close();
   };
 }
 function times() {

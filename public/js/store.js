@@ -19,7 +19,7 @@ export const hm = (t) => `${p2(Math.floor(t / 60))}.${p2(t % 60)}`;
 
 const empty = () => ({
   t: { sarapan: 420, camilan: 600, siang: 750, malam: 1110 }, // jam makan, menit sejak 00.00
-  log: {}, // per tanggal: { eat: {slot: {t, menu}}, sick: [{t, f}], plan: {slot: idResep} }
+  log: {}, // per tanggal: { eat: {slot: {t, menu}} atau {t, food} untuk tulisan sendiri, sick: [{t, f}], plan: {slot: idResep} }
   hide: [], // pemicu yang resepnya disembunyikan
   no: {}, // saran pemicu yang ditolak, dan pada hitungan ke berapa
   remind: false,
@@ -64,4 +64,44 @@ export function counts() {
   const c = {};
   Object.values(S.log).forEach((d) => d.sick.forEach((s) => s.f.forEach((f) => (c[f] = (c[f] || 0) + 1))));
   return Object.entries(c).sort((a, b) => b[1] - a[1]);
+}
+
+const clean = (s) => s.trim().replace(/\s+/g, ' ').slice(0, 60);
+/** Nama makanan yang ditulis sendiri. Memakai ejaan yang pernah dipakai supaya tidak tercatat dobel. */
+export function foodName(text) {
+  const n = clean(text);
+  return pastFoods(Infinity).find((f) => f.toLowerCase() === n.toLowerCase()) ?? n;
+}
+/** Makanan yang pernah ditulis sendiri, dari yang terakhir dimakan. */
+export function pastFoods(max = 8) {
+  const seen = new Map();
+  for (const day of Object.keys(S.log).sort().reverse()) {
+    for (const e of Object.values(S.log[day].eat).sort((a, b) => b.t - a.t)) {
+      if (e.food && !seen.has(e.food.toLowerCase())) seen.set(e.food.toLowerCase(), e.food);
+    }
+  }
+  return [...seen.values()].slice(0, max);
+}
+
+const WINDOW = 4 * 60; // menit
+/**
+ * Makanan yang berulang kali disusul kambuh dalam 4 jam: minimal 2 kali, dan minimal separuh dari semua kali dimakan.
+ * Hasilnya [{food, menu, n, sick}], dari yang paling sering.
+ */
+export function suspects(log = S.log) {
+  const minutes = (day, t) => Date.parse(day + 'T00:00Z') / 60000 + t;
+  const sick = Object.entries(log).flatMap(([day, d]) => d.sick.map((s) => minutes(day, s.t)));
+  const all = new Map();
+  for (const [day, d] of Object.entries(log)) {
+    for (const { t, menu, food } of Object.values(d.eat)) {
+      if (!menu && !food) continue;
+      const key = food ? 'f:' + food.toLowerCase() : 'm:' + menu;
+      const x = all.get(key) ?? { food, menu, n: 0, sick: 0 };
+      const at = minutes(day, t);
+      x.n++;
+      if (sick.some((s) => s >= at && s - at <= WINDOW)) x.sick++;
+      all.set(key, x);
+    }
+  }
+  return [...all.values()].filter((x) => x.sick >= 2 && x.sick * 2 >= x.n).sort((a, b) => b.sick - a.sick || a.n - b.n);
 }
