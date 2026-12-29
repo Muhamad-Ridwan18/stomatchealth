@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { SLOTS } from './reminders.js';
+import { LIMIT, SLOTS } from './reminders.js';
 import { serveStatic } from './static.js';
 
 const SECURITY = {
@@ -54,8 +54,9 @@ function readSettings(b) {
     need(false, 'tz');
   }
   const times = {};
-  for (const s of SLOTS) {
+  for (const s of [...SLOTS, LIMIT]) {
     const t = b.times?.[s];
+    if (s === LIMIT && t === undefined) continue;
     need(Number.isInteger(t) && t >= 0 && t < 1440, 'times');
     times[s] = t;
   }

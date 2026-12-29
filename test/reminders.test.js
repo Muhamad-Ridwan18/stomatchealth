@@ -92,3 +92,15 @@ test('gagal sementara dicoba lagi, permintaan salah tidak, dan langganan mati di
   await tick(db, fail(410), at('07:00', '2026-12-29'), quiet);
   assert.equal(db.count(), 0);
 });
+
+test('batas makan diingatkan sekali, juga setelah makan malam, dan hanya kalau dinyalakan', async () => {
+  const got = [];
+  const keep = async (s, p) => void got.push(p);
+  add({ times: { ...TIMES, batas: 1140 }, done: { date: '2026-12-28', slots: ['malam'] } });
+  await tick(db, keep, at('19:00'));
+  await tick(db, keep, at('19:01'));
+  assert.deepEqual(got, [{ type: 'limit', slot: 'batas', date: '2026-12-28', time: 1140, eaten: true }]);
+  add({ done: { date: '2026-12-29', slots: ['malam'] } });
+  await tick(db, keep, at('19:00', '2026-12-29'));
+  assert.equal(got.length, 1);
+});

@@ -1,7 +1,7 @@
-// Pengingat makan lewat notifikasi. Server hanya menerima jam makan, zona waktu,
+// Pengingat makan lewat notifikasi. Server hanya menerima jam makan, batas makan malam, zona waktu,
 // dan jadwal mana yang sudah dimakan hari ini. Menu dan catatan sakit tidak pernah dikirim.
 import { SLOTS } from './data.js';
-import { S, dk, today } from './store.js';
+import { S, dk, limit, today } from './store.js';
 
 export const isIos =
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -38,7 +38,7 @@ async function push() {
   await post('/api/reminder', {
     subscription: sub.toJSON(),
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    times: S.t,
+    times: { ...S.t, ...(S.night ? { batas: limit() } : {}) },
     done: { date: dk(new Date()), slots: SLOTS.filter((m) => today().eat[m]) },
   });
 }

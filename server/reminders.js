@@ -1,4 +1,6 @@
 export const SLOTS = ['sarapan', 'camilan', 'siang', 'malam'];
+/** Bukan waktu makan, tapi batas makan terakhir sebelum tidur. Boleh tidak ada. */
+export const LIMIT = 'batas';
 
 /** Pengingat yang lebih telat dari ini tidak dikirim lagi, misalnya setelah server mati. */
 export const LATE_MIN = 30;
@@ -34,8 +36,9 @@ export function dueReminder(sub, now) {
   }
   const sent = sub.sent.date === date ? sub.sent.slots : {};
   // Dari yang terbaru, supaya dua jadwal yang berdekatan tidak mengirim yang sudah basi.
-  for (const slot of [...SLOTS].reverse()) {
+  for (const slot of [LIMIT, ...[...SLOTS].reverse()]) {
     const t = sub.times[slot];
+    if (t === undefined) continue;
     if (t <= min && min - t < LATE_MIN && sent[slot] !== t && !done(slot, date)) return { kind: 'slot', slot, date, time: t };
   }
   return null;
@@ -62,7 +65,13 @@ export async function tick(db, send, now = Date.now(), log = console) {
       db.setSent(sub.endpoint, { date: due.date, slots: { ...slots, [due.slot]: due.time } });
     }
     try {
-      await send(sub, { type: 'meal', slot: due.slot, date: due.date });
+      const night = due.slot === LIMIT;
+      await send(sub, {
+        type: night ? 'limit' : 'meal',
+        slot: due.slot,
+        date: due.date,
+        ...(night ? { time: due.time, eaten: sub.done.date === due.date && sub.done.slots.includes('malam') } : {}),
+      });
     } catch (e) {
       if (e.statusCode === 404 || e.statusCode === 410) return void db.remove(sub.endpoint);
       log.error(`Pengingat gagal dikirim ke ${new URL(sub.endpoint).host}: ${e.statusCode ?? e.code ?? e.message}`);

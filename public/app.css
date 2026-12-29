@@ -1004,3 +1004,119 @@ h2:focus {
   content-visibility: auto;
   contain-intrinsic-size: auto 88px;
 }
+
+/* Laporan untuk dokter dan cadangan */
+.sec > .plain {
+  width: 100%;
+  margin-top: 10px;
+}
+.sec > .plain + .small {
+  padding-top: 10px;
+}
+.rows li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+.acts {
+  display: grid;
+  gap: 10px;
+  padding: 0 18px 28px;
+}
+.only-print,
+.paper > .blank {
+  display: none;
+}
+.pickfile {
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-height: 60px;
+  border-radius: 18px;
+  background: var(--leaf);
+  color: #fff;
+  font-weight: 700;
+}
+.pickfile:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.pickfile input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+@media print {
+  :root {
+    --bg: #fff;
+    --ink: #000;
+    --mut: #444;
+    --line: #ccc;
+    --out: #fff;
+  }
+  html,
+  body,
+  #app,
+  main {
+    height: auto;
+    max-width: none;
+    overflow: visible;
+    display: block;
+  }
+  body {
+    font-size: 12pt;
+  }
+  #nav,
+  #toast,
+  #notif,
+  .chips,
+  .acts,
+  .back {
+    display: none !important;
+  }
+  .head {
+    background: none;
+    color: #000;
+    padding: 0 0 6pt;
+  }
+  h1 {
+    font-size: 20pt;
+  }
+  .sec h2 {
+    font-size: 14pt;
+    break-after: avoid;
+  }
+  .sec {
+    padding: 10pt 0 0;
+  }
+  .kv li {
+    break-inside: avoid;
+    padding: 3pt 0;
+  }
+  .rows li {
+    padding: 5pt 0;
+  }
+  .foot {
+    padding: 12pt 0 0;
+    color: #444;
+  }
+  .only-print,
+  .paper > .blank {
+    display: block;
+  }
+  .blank {
+    padding-top: 12pt;
+  }
+  .blank i {
+    display: block;
+    height: 18pt;
+    border-bottom: 1px solid #888;
+  }
+}
+.paper .kv b {
+  white-space: nowrap;
+  flex: none;
+}

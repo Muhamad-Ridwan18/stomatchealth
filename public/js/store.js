@@ -19,6 +19,9 @@ export const hm = (t) => `${p2(Math.floor(t / 60))}.${p2(t % 60)}`;
 
 const empty = () => ({
   t: { sarapan: 420, camilan: 600, siang: 750, malam: 1110 }, // jam makan, menit sejak 00.00
+  bed: 1320, // jam tidur, menit sejak 00.00
+  night: true, // ikut diingatkan saat batas makan sebelum tidur
+  saved: '', // tanggal cadangan terakhir
   log: {}, // per tanggal: { eat: {slot: {t, menu}} atau {t, food} untuk tulisan sendiri, sick: [{t, f}], plan: {slot: idResep} }
   hide: [], // pemicu yang resepnya disembunyikan
   no: {}, // saran pemicu yang ditolak, dan pada hitungan ke berapa
@@ -38,6 +41,8 @@ function read() {
 }
 
 export let S = read();
+/** Ganti seluruh isi catatan, misalnya setelah memulihkan cadangan. */
+export const replace = (s) => (S = s);
 export const reload = () => (S = read());
 export function save() {
   try {
@@ -47,6 +52,9 @@ export function save() {
     return false;
   }
 }
+
+/** Batas makan: 3 jam sebelum tidur. Jam tidur antara 20.00 dan 02.00, jadi hasilnya selalu di hari yang sama. */
+export const limit = (bed = S.bed) => (bed + 1440 - 180) % 1440;
 
 export const today = () => (S.log[dk(new Date())] ??= { eat: {}, sick: [] });
 export const plan = () => (today().plan ??= {});
@@ -79,13 +87,13 @@ export function suggest(m) {
 }
 /** Satu saran untuk Hari Ini. */
 export const pick = (m) => rotated(m)[0];
-export function counts() {
+export function counts(log = S.log) {
   const c = {};
-  Object.values(S.log).forEach((d) => d.sick.forEach((s) => s.f.forEach((f) => (c[f] = (c[f] || 0) + 1))));
+  Object.values(log).forEach((d) => d.sick.forEach((s) => s.f.forEach((f) => (c[f] = (c[f] || 0) + 1))));
   return Object.entries(c).sort((a, b) => b[1] - a[1]);
 }
 
-const clean = (s) => s.trim().replace(/\s+/g, ' ').slice(0, 60);
+export const clean = (s) => s.trim().replace(/\s+/g, ' ').slice(0, 60);
 /** Nama makanan yang ditulis sendiri. Memakai ejaan yang pernah dipakai supaya tidak tercatat dobel. */
 export function foodName(text) {
   const n = clean(text);

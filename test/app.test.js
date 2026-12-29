@@ -102,3 +102,12 @@ test('halaman, sw.js, dan cache', async () => {
   assert.equal((await fetch(base + '/server/app.js')).status, 404);
   assert.equal((await fetch(base + '/..%2fpackage.json')).status, 404);
 });
+
+test('batas makan boleh ada atau tidak, tapi harus berupa jam', async () => {
+  const b = body();
+  assert.equal((await post('/api/reminder', { ...b, times: { ...b.times, batas: 1140 } })).status, 200);
+  assert.equal(db.all()[0].times.batas, 1140);
+  assert.equal((await post('/api/reminder', b)).status, 200);
+  assert.equal(db.all()[0].times.batas, undefined);
+  assert.equal((await post('/api/reminder', { ...b, times: { ...b.times, batas: 'malam' } })).status, 400);
+});

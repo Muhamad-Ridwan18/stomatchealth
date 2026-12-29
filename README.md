@@ -23,6 +23,8 @@ Notifikasi bisa dicoba di `localhost` lewat Chrome. Di HP, alamatnya harus HTTPS
 | `public/js/art.js` | Gambar makanan dan ikon |
 | `public/js/app.js` | Semua layar |
 | `public/js/store.js` | Catatan pengguna, disimpan di HP (localStorage) |
+| `public/js/backup.js` | Berkas cadangan: menyimpan, memeriksa, dan menggabungkan |
+| `public/js/report.js` | Perhitungan laporan untuk dokter |
 | `public/js/personal.js` | Nama panggilan dan pesan manis lewat link |
 | `public/js/reminder.js`, `public/sw.js` | Pengingat di sisi HP, dan mode offline |
 | `server/` | Server: menyajikan `public/` dan mengirim notifikasi |
@@ -32,7 +34,7 @@ Angka gizi diambil dari [Data Komposisi Pangan Indonesia](https://www.panganku.o
 
 ## Data dan privasi
 
-- Catatan makan, menu, dan catatan sakit hanya ada di HP pengguna. Kalau data browser atau aplikasinya dihapus, catatannya ikut hilang.
+- Catatan makan, menu, dan catatan sakit hanya ada di HP pengguna. Kalau data browser atau aplikasinya dihapus, catatannya ikut hilang, kecuali sudah disimpan lewat Catatan, Simpan cadangan. Berkas cadangannya tidak dienkripsi.
 - Nama panggilan dan pesan manis hanya ada di dalam link yang dibagikan dan di HP penerimanya. Bagian link setelah `#` tidak pernah dikirim ke server.
 - Kalau pengingat dinyalakan, server menyimpan alamat notifikasi HP, zona waktu, jam makan, dan jadwal mana yang sudah dimakan hari itu supaya tidak mengingatkan lagi. Data ini dihapus saat pengingat dimatikan.
 

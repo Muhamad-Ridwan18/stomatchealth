@@ -32,6 +32,18 @@ async function personal({ slot, date }) {
     return {};
   }
 }
+/** Batas makan 3 jam sebelum tidur. */
+function limit({ time, eaten }, base) {
+  const hm = (t) => [Math.floor(t / 60) % 24, t % 60].map((n) => String(n).padStart(2, '0')).join('.');
+  return self.registration.showNotification(`Jam ${hm(time)}, batas makan malam ini`, {
+    ...base,
+    body: eaten
+      ? `Setelah ini cukup air putih, ya. Berbaring mulai jam ${hm(time + 180)}.`
+      : 'Belum makan malam? Pilih yang ringan dan porsi kecil, lalu tunggu 3 jam sebelum berbaring.',
+    tag: 'makan',
+    renotify: true,
+  });
+}
 self.addEventListener('push', (e) => {
   let d = {};
   try {
@@ -41,6 +53,7 @@ self.addEventListener('push', (e) => {
   }
   const base = { icon: '/icons/icon-192.png', badge: '/icons/badge-96.png', lang: 'id' };
   const meal = MEAL[d.slot];
+  if (d.type === 'limit') return e.waitUntil(limit(d, base));
   e.waitUntil(
     meal
       ? personal(d).then(({ name, msg, from }) =>

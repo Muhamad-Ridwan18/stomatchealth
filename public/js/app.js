@@ -9,6 +9,7 @@ import {
   foodName,
   hasLog,
   hm,
+  limit,
   markable,
   nextMeal,
   now,
@@ -17,6 +18,7 @@ import {
   pick,
   plan,
   reload,
+  replace,
   save,
   shown,
   suggest,
@@ -26,6 +28,8 @@ import {
 } from './store.js';
 import * as reminder from './reminder.js';
 import * as personal from './personal.js';
+import * as backup from './backup.js';
+import { report } from './report.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -39,6 +43,7 @@ let cat = 'semua', // saringan di Resep
   many = 24, // jumlah kartu yang sudah tampil di Resep
   listY = 0, // posisi gulir Resep sebelum membuka satu resep
   sel = null, // tanggal yang dibuka di Catatan
+  span = 28, // rentang laporan, dalam hari
   step = 0, // langkah di mode masak
   tick = null, // penghitung waktu masak
   ends = 0,
@@ -72,7 +77,7 @@ ${canInstall() ? `<div class="remind" style="margin-top:12px"><button data-a="in
       return `<button class="${e ? 'ok' : ''}" data-slot="${s}"><i>${e ? ic(I.ok, 20) : ''}</i><span class="grow">${MEAL[s]}<br><span class="small mut">${e ? n || 'Menu tidak dicatat' : n || 'Pilih mau makan apa'}</span></span><time class="mut">${hm(e ? e.t : S.t[s])}</time><span class="go">${ic(I.go)}</span></button>`;
     },
   ).join('')}</div>
-<p class="small mut" style="padding-top:12px">Usahakan makan malam selesai 3 jam sebelum tidur.</p>
+<p class="small mut" style="padding-top:12px">${vLimit()}</p>
 <button class="plain" style="margin-top:18px" data-a="me">Sapaan dan pesan manis</button></section>
 <p class="foot">Catatanmu hanya tersimpan di HP ini. ${S.remind ? 'Pengingat butuh internet dan kadang bisa telat, jadi jangan dijadikan satu-satunya pengingat obat. ' : ''}Aplikasi ini tidak menggantikan saran dokter.</p>`;
 }
@@ -270,7 +275,176 @@ ${q ? `<div class="ask"><h2>${nm} sering muncul sebelum kambuh</h2><p style="mar
 ${c.length ? `<section class="sec"><h2>Yang dicatat saat kambuh</h2><ul class="sus" style="margin-top:6px">${c.map(([f, n]) => `<li><div class="row"><span class="grow">${F[f]}</span><b>${n} kali</b></div><div class="t"><i style="width:${(n / c[0][1]) * 100}%"></i></div></li>`).join('')}</ul></section>` : ''}
 ${sus.length ? `<section class="sec"><h2>Sering dimakan sebelum kambuh</h2><ul class="kv" style="margin-top:6px">${sus.map((x) => `<li><span>${eaten(x)}</span><b>${x.sick} dari ${x.n} kali</b></li>`).join('')}</ul><p class="small mut" style="padding-top:6px">Dihitung kalau lambung sakit dalam 4 jam setelah makan. Ini baru dugaan, belum tentu penyebabnya.</p></section>` : ''}
 ${S.hide.length ? `<section class="sec"><h2>Pemicu saya</h2>${S.hide.map((f) => `<div class="row"><span class="grow">${F[f]}</span><button class="link" data-un="${f}">Batalkan</button></div>`).join('')}</section>` : ''}
+${vKeep()}
 <div class="foot"><p>Catatan ini hanya ada di HP ini dan tidak dikirim ke mana pun.</p>${hasLog() ? '<button class="plain" style="margin-top:10px;color:var(--ink);font-size:17px" data-a="reset">Hapus semua catatan</button>' : ''}</div>`;
+}
+
+/** Batas makan malam ini, dihitung dari jam tidur. */
+function vLimit() {
+  const l = limit(),
+    late = S.bed < 1200 ? now() < S.bed || now() >= l : now() >= l;
+  return late
+    ? `Sudah lewat batas makan jam ${hm(l)}. Kalau lapar, pilih yang ringan dan sedikit, lalu tunggu 3 jam sebelum berbaring.`
+    : `Batas makan malam ini jam ${hm(l)}, yaitu 3 jam sebelum tidur jam ${hm(S.bed)}.`;
+}
+
+/* ---------- laporan untuk dokter dan cadangan ---------- */
+const SPAN = { 14: '2 minggu', 28: '4 minggu', 91: '3 bulan' };
+const long = (k) => {
+  const d = new Date(k + 'T12:00');
+  return `${d.getDate()} ${MN[d.getMonth()]} ${d.getFullYear()}`;
+};
+const apart = (n) => (n < 60 ? `${n} menit` : `${Math.floor(n / 60)} jam${n % 60 ? ` ${n % 60} menit` : ''}`);
+const lines = (l) => `<ul class="kv">${l.map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('')}</ul>`;
+function vReport() {
+  const x = report(S.log, span, S.bed),
+    part = (title, html) => `<section class="sec"><h2>${title}</h2>${html}</section>`;
+  return `<header class="head"><button class="link back" data-go="catatan">${ic(I.back)}Catatan</button><h1>Laporan untuk dokter</h1><p style="margin-top:6px">${long(x.from)} sampai ${long(x.to)}</p></header>
+<div class="chips" role="group" aria-label="Rentang laporan">${Object.entries(SPAN)
+    .map(([k, n]) => `<button aria-pressed="${+k === span}" data-span="${k}">${n}</button>`)
+    .join('')}</div>
+${
+  x.good + x.bad
+    ? `<div class="paper">
+<p class="blank">Nama<i></i></p>
+${part(
+  'Ringkasan',
+  lines([
+    ['Hari dengan keluhan lambung', x.bad],
+    ['Jumlah keluhan yang dicatat', x.events],
+    ['Hari tercatat tanpa keluhan', x.good],
+    ['Hari tanpa catatan apa pun', x.empty],
+    ...(x.dinners
+      ? [[`Makan malam kurang dari 3 jam sebelum tidur (tidur jam ${hm(S.bed)})`, `${x.late} dari ${x.dinners} kali`]]
+      : []),
+  ]),
+)}
+${x.parts.length ? part('Waktu keluhan muncul', lines(x.parts.map(([n, c]) => [n, `${c} kali`]))) : ''}
+${x.triggers.length ? part('Yang ditandai saat keluhan muncul', lines(x.triggers.map(([f, c]) => [F[f], `${c} kali`]))) : ''}
+${x.foods.filter(eaten).length ? part('Makanan yang berulang disusul keluhan dalam 4 jam', lines(x.foods.filter(eaten).map((f) => [eaten(f), `${f.sick} dari ${f.n} kali`]))) : ''}
+${
+  x.rows.length
+    ? part(
+        'Rincian tiap keluhan',
+        `<ul class="rows">${x.rows
+          .map(
+            (r) =>
+              `<li><b>${long(r.day)}, jam ${hm(r.t)}</b>${r.f.length ? `<br>Ditandai: ${r.f.map((f) => F[f]).join(', ')}` : ''}<br><span class="mut">${r.before.length ? r.before.map((e) => `${eaten(e) || `${MEAL[e.slot]}, menu tidak dicatat`} (${e.gap ? `${apart(e.gap)} sebelumnya` : 'bersamaan'})`).join('; ') : 'Tidak ada catatan makan dalam 4 jam sebelumnya'}</span></li>`,
+          )
+          .join('')}</ul>`,
+      )
+    : ''
+}
+<div class="only-print"><p class="blank">Obat yang sedang diminum<i></i></p><p class="blank">Yang ingin ditanyakan<i></i></p></div>
+<p class="foot">Dibuat dari catatan sendiri di aplikasi Stomatchealth. Ini bukan diagnosis, dan urutan kejadian belum tentu berarti penyebab.</p></div>
+<div class="acts"><button class="main" data-a="print">Cetak atau simpan PDF</button><button class="plain" data-a="send">Kirim sebagai teks</button></div>`
+    : '<p class="pad">Belum ada catatan di rentang ini. Catat makan dan keluhan dulu di Hari Ini, nanti laporannya terisi sendiri.</p>'
+}`;
+}
+/** Isi laporan sebagai teks biasa, diambil dari layar supaya tidak pernah berbeda. */
+function reportText() {
+  const flat = (e, gap = ' ') => e.innerText.trim().replace(/\s*\n\s*/g, gap);
+  const out = ['Laporan lambung', flat($('.head p')), ''];
+  for (const s of document.querySelectorAll('.paper .sec')) {
+    out.push(flat(s.querySelector('h2')).toUpperCase());
+    for (const li of s.querySelectorAll('li')) {
+      const [a, b] = li.children;
+      out.push('- ' + (li.closest('.kv') ? `${flat(a)}: ${flat(b)}` : flat(li, '. ')));
+    }
+    out.push('');
+  }
+  return [...out, flat($('.paper .foot'))].join('\n');
+}
+async function sendReport() {
+  const text = reportText();
+  if (navigator.share) {
+    try {
+      return await navigator.share({ title: 'Laporan lambung', text });
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Laporan disalin, tinggal ditempel');
+  } catch {
+    toast('Laporan belum bisa dikirim. Coba tombol cetak, ya.');
+  }
+}
+const monthOld = () => hasLog() && Object.keys(S.log).length >= 14 && (!S.saved || S.saved < dk(ago(30)));
+const vKeep = () => `<section class="sec"><h2>Simpan dan tunjukkan</h2>
+${hasLog() ? `<button class="plain" data-go="laporan">Laporan untuk dokter</button><button class="plain" data-a="backup">Simpan cadangan</button>` : ''}
+<button class="plain" data-a="restore">Pulihkan dari cadangan</button>
+<p class="small mut">${S.saved ? `Cadangan terakhir ${long(S.saved)}.` : 'Cadangan berguna kalau ganti HP.'}${monthOld() ? ' Sebaiknya simpan yang baru.' : ''}</p></section>`;
+
+const backupFile = () => new File([backup.pack(S)], `stomatchealth-${dk(new Date())}.txt`, { type: 'text/plain' });
+function backupSheet() {
+  const file = backupFile(),
+    share = !!navigator.canShare?.({ files: [file] }),
+    done = () => {
+      S.saved = dk(new Date());
+      D.close();
+    };
+  sheet(`<div><h2 id="dlgt">Simpan cadangan</h2><p class="mut">Semua catatan, favorit, dan pesan manis disimpan ke satu berkas. Di HP baru, pilih “Pulihkan dari cadangan”.</p></div>
+<p class="warn">Berkasnya berisi catatan kesehatanmu dan tidak dikunci. Simpan di tempat yang hanya kamu yang bisa buka.</p>
+${share ? '<button class="main" data-a="share">Kirim atau simpan berkas</button>' : ''}
+${share && reminder.isIos ? '' : `<button class="${share ? 'plain' : 'main'}" data-a="down">Unduh ke perangkat ini</button>`}
+<button class="mut" data-a="close">Tidak jadi</button>`);
+  D.onclick = async (ev) => {
+    const a = ev.target.closest('button')?.dataset.a;
+    if (a === 'share') {
+      try {
+        await navigator.share({ files: [file] });
+        done();
+        toast('Cadangan sudah dibuat');
+      } catch (e) {
+        if (e.name !== 'AbortError') toast('Belum berhasil. Coba lagi, ya.');
+      }
+    } else if (a === 'down') {
+      const url = URL.createObjectURL(file),
+        l = Object.assign(document.createElement('a'), { href: url, download: file.name });
+      l.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      done();
+      toast('Cadangan ada di folder Unduhan');
+    } else if (a || ev.target === D) D.close();
+  };
+}
+function restoreSheet(wrong) {
+  sheet(`<div><h2 id="dlgt">Pulihkan dari cadangan</h2><p class="mut">Pilih berkas yang namanya diawali “stomatchealth”.</p></div>
+${wrong ? '<p class="warn" role="alert">Berkas itu bukan cadangan Stomatchealth, atau isinya rusak. Coba pilih yang lain.</p>' : ''}
+<label class="pickfile">Pilih berkas<input type="file" accept=".txt,.json,text/plain,application/json"></label>
+<button class="mut" data-a="close">Tidak jadi</button>`);
+  D.querySelector('input').onchange = async (ev) => {
+    const [f] = ev.target.files;
+    if (!f) return;
+    const b = f.size <= backup.MAX_BYTES ? backup.unpack(await f.text().catch(() => '')) : null;
+    if (b) confirmRestore(b);
+    else restoreSheet(true);
+  };
+  D.onclick = (ev) => (ev.target === D || ev.target.closest('[data-a]')) && D.close();
+}
+function confirmRestore(b) {
+  const days = Object.keys(b.log).sort();
+  sheet(`<div><h2 id="dlgt">Pulihkan cadangan ini?</h2><p class="mut">${days.length ? `Berisi ${days.length} hari catatan, dari ${long(days[0])} sampai ${long(days.at(-1))}.` : 'Tidak ada catatan harian di dalamnya, hanya pengaturan dan favorit.'}${b.at ? ` Disimpan ${long(dk(b.at))}.` : ''}</p></div>
+${hasLog() ? '<p>Digabung dengan catatan di HP ini. Yang sudah ada di sini tidak ditimpa.</p>' : ''}
+<button class="main" data-a="yes">Pulihkan</button><button class="mut" data-a="close">Tidak jadi</button>`);
+  D.onclick = (ev) => {
+    const a = ev.target.closest('button')?.dataset.a;
+    if (a === 'yes') {
+      const old = structuredClone(S);
+      replace(backup.merge(S, b));
+      personal.mirror();
+      toast(
+        S.remind ? 'Catatan sudah dipulihkan' : 'Catatan sudah dipulihkan. Pengingat perlu dinyalakan lagi di HP ini.',
+        () => {
+          replace(old);
+          personal.mirror();
+        },
+      );
+    }
+    if (a || ev.target === D) D.close();
+  };
 }
 
 /* ---------- alur ---------- */
@@ -296,7 +470,17 @@ function render(top) {
   keepAwake(!!ck);
   if (cur === 'resep' && h !== cur) listY = y;
   const back = h === 'resep' && recipeAt(cur);
-  M.innerHTML = ck ? vCook(r) : r ? vRecipe(r) : h === 'resep' ? vList() : h === 'catatan' ? vLog() : vToday();
+  M.innerHTML = ck
+    ? vCook(r)
+    : r
+      ? vRecipe(r)
+      : h === 'resep'
+        ? vList()
+        : h === 'catatan'
+          ? vLog()
+          : h === 'laporan'
+            ? vReport()
+            : vToday();
   $('.bar')?.remove();
   if (r && !ck)
     M.insertAdjacentHTML(
@@ -304,7 +488,7 @@ function render(top) {
       `<div class="bar"><button class="plain" data-a="ate">Sudah makan</button><button class="main" data-go="masak-${r.id}">Mulai masak</button></div>`,
     );
   $('#nav').hidden = !!r;
-  const t = r || h === 'resep' ? 'resep' : h === 'catatan' ? h : 'hari-ini';
+  const t = r || h === 'resep' ? 'resep' : h === 'catatan' || h === 'laporan' ? 'catatan' : 'hari-ini';
   $('#nav').innerHTML = TABS.map(
     ([k, n, i]) => `<button data-go="${k}" ${k === t ? 'aria-current="page"' : ''}>${ic(I[i])}${n}</button>`,
   ).join('');
@@ -453,15 +637,33 @@ ${past.length ? `<div class="past">${past.map((f) => `<button data-food="${esc(f
 function times() {
   const draw = () =>
     sheet(
-      `<h2 id="dlgt">Ubah jam makan</h2><div>${SLOTS.map((m) => `<div class="stepper"><span>${MEAL[m]}</span><button data-m="${m}" data-d="-15" aria-label="${MEAL[m]} lebih awal">−</button><b>${hm(S.t[m])}</b><button data-m="${m}" data-d="15" aria-label="${MEAL[m]} lebih lambat">+</button></div>`).join('')}</div><button class="main" data-a="close">Selesai</button>`,
+      `<h2 id="dlgt">Ubah jam</h2><div>${SLOTS.map((m) => `<div class="stepper"><span>${MEAL[m]}</span><button data-m="${m}" data-d="-15" aria-label="${MEAL[m]} lebih awal">−</button><b>${hm(S.t[m])}</b><button data-m="${m}" data-d="15" aria-label="${MEAL[m]} lebih lambat">+</button></div>`).join('')}<div class="stepper"><span>Tidur</span><button data-m="tidur" data-d="-15" aria-label="Tidur lebih awal">−</button><b>${hm(S.bed)}</b><button data-m="tidur" data-d="15" aria-label="Tidur lebih lambat">+</button></div></div>
+<p class="${S.t.malam > limit() ? 'warn' : 'mut'}">${S.t.malam > limit() ? `Makan malam terlalu dekat dengan tidur. Sebaiknya paling lambat jam ${hm(limit())}.` : `Batas makan jam ${hm(limit())}, yaitu 3 jam sebelum tidur.`}</p>
+<div class="remind" style="margin:0"><button role="switch" aria-checked="${S.night}" data-m="batas"><span class="grow">Ingatkan batas makan<br><span class="small mut">${S.remind ? 'Satu notifikasi tiap malam' : 'Berlaku setelah pengingat makan dinyalakan'}</span></span><span class="sw"></span></button></div><button class="main" data-a="close">Selesai</button>`,
     );
   draw();
   D.onclick = (ev) => {
     const b = ev.target.closest('button');
     if (ev.target === D || b?.dataset.a) return D.close();
     if (!b) return;
-    const { m, d } = b.dataset,
-      i = SLOTS.indexOf(m),
+    const { m, d } = b.dataset;
+    if (m === 'batas') {
+      S.night = !S.night;
+      save();
+      draw();
+      return D.querySelector('[data-m=batas]').focus();
+    }
+    if (m === 'tidur') {
+      const v = (S.bed + +d + 1440) % 1440;
+      if (v >= 1200 || v <= 120) {
+        S.bed = v;
+        save();
+        draw();
+        D.querySelector(`[data-m=tidur][data-d="${d}"]`).focus();
+      }
+      return;
+    }
+    const i = SLOTS.indexOf(m),
       v = S.t[m] + +d,
       lo = i ? S.t[SLOTS[i - 1]] + 30 : 240,
       hi = i < 3 ? S.t[SLOTS[i + 1]] - 30 : 1410;
@@ -500,7 +702,7 @@ const HELP = {
     'Pasang dulu di iPhone',
     `<p>Pengingat di iPhone baru bisa jalan setelah aplikasinya dipasang. Cukup sekali saja.</p>
 <ol class="how"><li><span>Buka halaman ini di <b>Safari</b>.</span></li><li><span>Ketuk tombol Bagikan ${ic(I.share, 24)}</span></li><li><span>Pilih <b>Tambah ke Layar Utama</b> ${ic(I.plus, 24)}</span></li><li><span>Buka Stomatchealth dari Layar Utama, lalu nyalakan pengingatnya di sana.</span></li></ol>
-<p class="small mut">Catatan di aplikasi yang dipasang dimulai dari kosong.</p>`,
+<p class="small mut">Catatan di aplikasi yang dipasang dimulai dari kosong. Kalau di sini sudah ada catatan, simpan dulu cadangannya di Catatan, lalu pulihkan di aplikasi yang dipasang.</p>`,
   ],
   'ios-lama': [
     'iPhone perlu diperbarui',
@@ -753,6 +955,9 @@ $('#app').addEventListener('click', (ev) => {
     picks = picks.filter((k) => k !== d.unpick);
     many = PAGE;
     render();
+  } else if (d.span) {
+    span = +d.span;
+    render(1);
   } else if (d.slot) choose(d.slot);
   else if (d.day) {
     sel = d.day;
@@ -851,6 +1056,18 @@ $('#app').addEventListener('click', (ev) => {
         eat(m, r.id);
         break;
       }
+      case 'print':
+        window.print();
+        break;
+      case 'send':
+        sendReport();
+        break;
+      case 'backup':
+        backupSheet();
+        break;
+      case 'restore':
+        restoreSheet();
+        break;
       case 'reset':
         wipe();
         break;
